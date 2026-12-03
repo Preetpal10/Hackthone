@@ -1,0 +1,466 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SevaPath — Citizen Service Pathfinder</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="4ed454a247b72178===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'navy': '#101828',
+        'primary': '#2454D6',
+        'on-primary': '#FFFFFF',
+        'light-blue': '#F4F7FF',
+        'white': '#FFFFFF',
+        'success': '#159B72',
+        'warning': '#E9A23B',
+        'error': '#DC4C4C',
+        'grey': '#667085',
+        'orange-dot': '#F97316',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#101828',
+        'light-surface-tint': '#F4F7FF',
+        'light-surface-container': '#F8FAFC',
+        'light-surface-container-low': '#F1F5F9',
+        'light-on-surface-variant': '#667085',
+        'light-outline': '#D0D5DD',
+        'light-outline-variant': '#EAECF0',
+        'light-primary-container': '#EFF0FF',
+        'light-on-primary-container': '#00277E',
+        'light-success-container': '#ECFDF5',
+        'light-on-success-container': '#00513A',
+        'light-warning-container': '#FFEEDD',
+        'light-on-warning-container': '#643F00',
+        'light-error-container': '#FFEDEB',
+        'light-on-error-container': '#8E101B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.2px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-md': ['44px', { lineHeight: '50px', letterSpacing: '-0.9px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Shared Top Navigation -->
+    <header class="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface">
+      <div class="mx-auto flex max-w-[1200px] items-center justify-between px-6 py-4">
+        <a href="../homepage/Homepage.html" class="flex items-center gap-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+          <div class="flex h-10 w-10 items-center justify-center rounded-md bg-navy text-white shadow-sm">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5"></circle>
+              <path d="M12 4.5L14.1 9.9L19.5 12L14.1 14.1L12 19.5L9.9 14.1L4.5 12L9.9 9.9L12 4.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-headline text-title-lg leading-none tracking-tight text-navy" data-design-text-token="title-lg">
+              Seva<span class="text-light-on-success-container">Path</span>
+            </span>
+            <span class="font-label text-label-sm uppercase tracking-wider text-grey mt-0.5" data-design-text-token="label-sm">
+              CITIZEN SERVICE PATHFINDER
+            </span>
+          </div>
+        </a>
+
+        <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-8">
+          <a href="../homepage/Homepage.html" class="font-label text-label-lg text-light-on-success-container" aria-current="page" data-design-text-token="label-lg">Home</a>
+          <a href="../explore-services/ExploreServices.html" class="font-label text-label-lg text-navy hover:text-primary transition-colors duration-state-change" data-design-text-token="label-lg">Explore services</a>
+          <a href="#how-it-works" class="font-label text-label-lg text-navy hover:text-primary transition-colors duration-state-change" data-design-text-token="label-lg">How it works</a>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <a href="../state-selection/StateSelection.html" data-component-id="button-nav-action" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-2 rounded border border-light-outline bg-light-surface px-4 py-2 text-navy transition-colors duration-state-change hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">My application</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- Hero Section (Faithful to SevaPath Reference) -->
+      <section class="relative overflow-hidden bg-gradient-to-br from-light-surface via-light-surface to-light-surface-tint py-16 lg:py-20">
+        <div class="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-12 px-6 lg:grid-cols-12">
+
+          <!-- Left Column: Value Proposition & CTAs -->
+          <div class="lg:col-span-6 flex flex-col items-start gap-6">
+            <div class="inline-flex items-center gap-2 rounded-full bg-light-primary-container px-3.5 py-1.5">
+              <span class="h-2 w-2 rounded-full bg-orange-dot" aria-hidden="true"></span>
+              <span class="font-label text-label-md text-primary" data-design-text-token="label-md">Less confusion. More confidence.</span>
+            </div>
+
+            <h1 class="font-display text-display-lg-mobile md:text-display-lg text-navy text-balance" data-design-text-token="display-lg">
+              Government services.
+              <span class="block text-primary">One clear path forward.</span>
+            </h1>
+
+            <p class="max-w-prose font-body text-body-lg text-grey text-pretty" data-design-text-token="body-lg">
+              Know what you&#39;re eligible for, which documents you need, and exactly what to do next. We make the process simpler, so you can move forward.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-4 pt-1">
+              <a href="../state-selection/StateSelection.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-2 rounded bg-primary px-6 py-3.5 text-on-primary shadow-sm transition-colors duration-state-change hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Find my service</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+              </a>
+
+              <a href="#how-it-works" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-2 rounded border border-light-outline bg-light-surface px-6 py-3.5 text-navy transition-colors duration-state-change hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">See how it works</span>
+              </a>
+            </div>
+
+            <!-- Trust Row -->
+            <div class="flex flex-wrap items-center gap-6 pt-2">
+              <div class="flex items-center gap-1.5 text-grey">
+                <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">check</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">Free to use</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-grey">
+                <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">check</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">No account needed</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-grey">
+                <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">verified_user</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">Privacy first</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Elevated Pathfinder Card -->
+          <div class="lg:col-span-6 relative flex justify-center lg:justify-end">
+            <div class="relative w-full max-w-[460px]">
+              <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="relative rounded-xl border border-light-outline-variant bg-light-surface p-7 shadow-xl lg:rotate-1">
+                <header class="mb-6 flex items-center justify-between">
+                  <span class="font-label text-label-sm uppercase tracking-wider text-grey" data-design-text-token="label-sm">YOUR PATH TO GETTING IT DONE</span>
+                  <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" class="inline-block h-2 w-2 rounded-full bg-success" aria-hidden="true"></span>
+                </header>
+
+                <h2 class="font-headline text-headline-sm text-navy mb-6 text-balance" data-design-text-token="headline-sm">
+                  A little guidance.<br>A big step forward.
+                </h2>
+
+                <div class="flex flex-col gap-5 mb-6">
+                  <div class="flex items-start gap-4">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-dot text-white">
+                      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+                    </div>
+                    <div>
+                      <h3 class="font-title text-title-md text-navy" data-design-text-token="title-md">Find the right service</h3>
+                      <p class="font-body text-body-sm text-grey" data-design-text-token="body-sm">A starting point that fits your needs</p>
+                    </div>
+                  </div>
+
+                  <div class="flex items-start gap-4">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-light-surface-tint text-primary border border-light-outline-variant">
+                      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">description</span>
+                    </div>
+                    <div>
+                      <h3 class="font-title text-title-md text-navy" data-design-text-token="title-md">Get your documents ready</h3>
+                      <p class="font-body text-body-sm text-grey" data-design-text-token="body-sm">A checklist, not a guessing game</p>
+                    </div>
+                  </div>
+
+                  <div class="flex items-start gap-4">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy text-success">
+                      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span>
+                    </div>
+                    <div>
+                      <h3 class="font-title text-title-md text-navy" data-design-text-token="title-md">Apply with confidence</h3>
+                      <p class="font-body text-body-sm text-grey" data-design-text-token="body-sm">Clear steps. Fewer surprises.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2.5 rounded-md bg-light-success-container px-4 py-3 text-light-on-success-container">
+                  <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">verified_user</span>
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">Your information stays in your browser.</span>
+                </div>
+              </article>
+
+              <!-- Floating Bottom Callout -->
+              <div class="mt-4 lg:mt-0 lg:absolute lg:-bottom-6 lg:-right-4 flex items-center gap-3 rounded-lg border border-light-outline-variant bg-light-surface px-4 py-3 shadow-lg">
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy text-success">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+                </div>
+                <div>
+                  <p class="font-label text-label-lg text-navy" data-design-text-token="label-lg">Clarity at every step</p>
+                  <p class="font-body text-body-sm text-grey" data-design-text-token="body-sm">You&#39;ve got a path. We&#39;ll help you follow it.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Five Core Citizen Services Section -->
+      <section class="py-16 border-t border-light-outline-variant bg-light-surface">
+        <div class="mx-auto max-w-[1200px] px-6">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div>
+              <span class="font-label text-label-sm uppercase tracking-wider text-primary" data-design-text-token="label-sm">INDIA-WIDE CITIZEN SERVICES</span>
+              <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-navy mt-1" data-design-text-token="headline-lg">Five essential services, mapped end-to-end</h2>
+              <p class="font-body text-body-md text-grey mt-2 max-w-prose" data-design-text-token="body-md">
+                Tailored to all 28 States and 8 Union Territories, with full district-level demonstration data for Himachal Pradesh.
+              </p>
+            </div>
+            <a href="../explore-services/ExploreServices.html" class="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline shrink-0" data-design-text-token="label-lg">
+              <span>View all services</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+            <!-- Service 1: Income Certificate -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="flex flex-col justify-between rounded-lg border border-light-outline-variant bg-light-surface p-6 transition-colors duration-state-change hover:border-primary/40">
+              <div>
+                <header class="mb-4 flex items-start justify-between gap-3">
+                  <div class="flex h-11 w-11 items-center justify-center rounded-md bg-light-surface-tint text-primary">
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">account_balance_wallet</span>
+                  </div>
+                  <span class="rounded-full bg-light-primary-container px-2.5 py-1 font-label text-label-md text-light-on-primary-container" data-design-text-token="label-md">State &amp; District</span>
+                </header>
+                <h3 class="font-title text-title-lg text-navy mb-1.5" data-design-text-token="title-lg">Income Certificate</h3>
+                <p class="font-body text-body-md text-grey mb-6" data-design-text-token="body-md">Residence proof and family income affidavit guidance for scholarships, EWS, and welfare schemes.</p>
+              </div>
+              <footer class="border-t border-light-outline-variant pt-4 flex items-center justify-between">
+                <span class="font-label text-label-md text-grey tabular-nums" data-design-text-token="label-md">7–15 days · Tehsil / e-District</span>
+                <a href="../state-selection/StateSelection.html" class="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:underline" data-design-text-token="label-lg">
+                  <span>Start</span>
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+                </a>
+              </footer>
+            </article>
+
+            <!-- Service 2: Caste Certificate -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="flex flex-col justify-between rounded-lg border border-light-outline-variant bg-light-surface p-6 transition-colors duration-state-change hover:border-primary/40">
+              <div>
+                <header class="mb-4 flex items-start justify-between gap-3">
+                  <div class="flex h-11 w-11 items-center justify-center rounded-md bg-light-surface-tint text-primary">
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">badge</span>
+                  </div>
+                  <span class="rounded-full bg-light-primary-container px-2.5 py-1 font-label text-label-md text-light-on-primary-container" data-design-text-token="label-md">State &amp; District</span>
+                </header>
+                <h3 class="font-title text-title-lg text-navy mb-1.5" data-design-text-token="title-lg">Caste Certificate</h3>
+                <p class="font-body text-body-md text-grey mb-6" data-design-text-token="body-md">Separate SC/ST and OBC (Non-Creamy Layer) document paths, patwari reports, and state portal rules.</p>
+              </div>
+              <footer class="border-t border-light-outline-variant pt-4 flex items-center justify-between">
+                <span class="font-label text-label-md text-grey tabular-nums" data-design-text-token="label-md">10–21 days · SDM / Tehsil</span>
+                <a href="../state-selection/StateSelection.html" class="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:underline" data-design-text-token="label-lg">
+                  <span>Start</span>
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+                </a>
+              </footer>
+            </article>
+
+            <!-- Service 3: PAN Card -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="flex flex-col justify-between rounded-lg border border-light-outline-variant bg-light-surface p-6 transition-colors duration-state-change hover:border-primary/40">
+              <div>
+                <header class="mb-4 flex items-start justify-between gap-3">
+                  <div class="flex h-11 w-11 items-center justify-center rounded-md bg-light-surface-tint text-primary">
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">credit_card</span>
+                  </div>
+                  <span class="rounded-full bg-light-success-container px-2.5 py-1 font-label text-label-md text-light-on-success-container" data-design-text-token="label-md">Central Govt</span>
+                </header>
+                <h3 class="font-title text-title-lg text-navy mb-1.5" data-design-text-token="title-lg">PAN Card</h3>
+                <p class="font-body text-body-md text-grey mb-6" data-design-text-token="body-md">Form 49A requirements via Protean (NSDL) or UTIITSL, e-KYC vs physical submission, and Aadhaar linking.</p>
+              </div>
+              <footer class="border-t border-light-outline-variant pt-4 flex items-center justify-between">
+                <span class="font-label text-label-md text-grey tabular-nums" data-design-text-token="label-md">48 hrs e-PAN · ₹107</span>
+                <a href="../state-selection/StateSelection.html" class="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:underline" data-design-text-token="label-lg">
+                  <span>Start</span>
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+                </a>
+              </footer>
+            </article>
+
+            <!-- Service 4: Driving Licence -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="flex flex-col justify-between rounded-lg border border-light-outline-variant bg-light-surface p-6 transition-colors duration-state-change hover:border-primary/40">
+              <div>
+                <header class="mb-4 flex items-start justify-between gap-3">
+                  <div class="flex h-11 w-11 items-center justify-center rounded-md bg-light-surface-tint text-primary">
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">directions_car</span>
+                  </div>
+                  <span class="rounded-full bg-light-primary-container px-2.5 py-1 font-label text-label-md text-light-on-primary-container" data-design-text-token="label-md">Parivahan / RTO</span>
+                </header>
+                <h3 class="font-title text-title-lg text-navy mb-1.5" data-design-text-token="title-lg">Driving Licence</h3>
+                <p class="font-body text-body-md text-grey mb-6" data-design-text-token="body-md">Sarathi Parivahan Learner Licence, 30-day waiting window, Form 1A medical rules, and RTO driving test.</p>
+              </div>
+              <footer class="border-t border-light-outline-variant pt-4 flex items-center justify-between">
+                <span class="font-label text-label-md text-grey tabular-nums" data-design-text-token="label-md">LL + 30 days · District RTO</span>
+                <a href="../state-selection/StateSelection.html" class="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:underline" data-design-text-token="label-lg">
+                  <span>Start</span>
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+                </a>
+              </footer>
+            </article>
+
+            <!-- Service 5: Passport -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="flex flex-col justify-between rounded-lg border border-light-outline-variant bg-light-surface p-6 transition-colors duration-state-change hover:border-primary/40">
+              <div>
+                <header class="mb-4 flex items-start justify-between gap-3">
+                  <div class="flex h-11 w-11 items-center justify-center rounded-md bg-light-surface-tint text-primary">
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">travel_explore</span>
+                  </div>
+                  <span class="rounded-full bg-light-success-container px-2.5 py-1 font-label text-label-md text-light-on-success-container" data-design-text-token="label-md">Central / RPO</span>
+                </header>
+                <h3 class="font-title text-title-lg text-navy mb-1.5" data-design-text-token="title-lg">Passport</h3>
+                <p class="font-body text-body-md text-grey mb-6" data-design-text-token="body-md">Passport Seva Kendra booking, Normal vs Tatkaal rules, police verification, and RPO Shimla guidance.</p>
+              </div>
+              <footer class="border-t border-light-outline-variant pt-4 flex items-center justify-between">
+                <span class="font-label text-label-md text-grey tabular-nums" data-design-text-token="label-md">15–30 days · ₹1,500</span>
+                <a href="../state-selection/StateSelection.html" class="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:underline" data-design-text-token="label-lg">
+                  <span>Start</span>
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+                </a>
+              </footer>
+            </article>
+
+            <!-- Himachal Demo Highlight Card -->
+            <article class="flex flex-col justify-between rounded-lg border border-primary/25 bg-light-surface-tint p-6">
+              <div>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-light-surface px-3 py-1 font-label text-label-md text-primary mb-4" data-design-text-token="label-md">
+                  <span class="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true"></span>
+                  Live regional demo
+                </span>
+                <h3 class="font-title text-title-lg text-navy mb-2 text-balance" data-design-text-token="title-lg">All India &amp; Himachal Pradesh Demo</h3>
+                <p class="font-body text-body-md text-grey mb-6" data-design-text-token="body-md">
+                  Select any Indian State or UT, or explore all 12 districts of Himachal Pradesh—from Shimla and Kangra to Lahaul &amp; Spiti.
+                </p>
+              </div>
+              <a href="../state-selection/StateSelection.html" class="inline-flex items-center justify-center gap-2 rounded bg-primary px-4 py-2.5 text-on-primary font-label text-label-lg hover:opacity-95 transition-colors duration-state-change" data-design-text-token="label-lg">
+                <span>Choose your state</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+              </a>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- How It Works Band -->
+      <section id="how-it-works" class="py-16 bg-light-surface-container border-t border-light-outline-variant">
+        <div class="mx-auto max-w-[1200px] px-6">
+          <div class="max-w-xl mb-10">
+            <span class="font-label text-label-sm uppercase tracking-wider text-grey" data-design-text-token="label-sm">HOW SEVAPATH WORKS</span>
+            <h2 class="font-headline text-headline-md text-navy mt-1" data-design-text-token="headline-md">From state rules to a print-ready action plan</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div class="rounded-lg border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-2">
+              <span class="font-mono text-mono-md text-primary" data-design-text-token="mono-md">01 · Location</span>
+              <h3 class="font-title text-title-md text-navy" data-design-text-token="title-md">Pick state &amp; district</h3>
+              <p class="font-body text-body-sm text-grey" data-design-text-token="body-sm">Rules, fees, and offices adapt to your local jurisdiction.</p>
+            </div>
+            <div class="rounded-lg border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-2">
+              <span class="font-mono text-mono-md text-primary" data-design-text-token="mono-md">02 · Eligibility</span>
+              <h3 class="font-title text-title-md text-navy" data-design-text-token="title-md">Answer smart questions</h3>
+              <p class="font-body text-body-sm text-grey" data-design-text-token="body-sm">Conditional steps filter out documents you don&#39;t actually need.</p>
+            </div>
+            <div class="rounded-lg border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-2">
+              <span class="font-mono text-mono-md text-primary" data-design-text-token="mono-md">03 · Readiness</span>
+              <h3 class="font-title text-title-md text-navy" data-design-text-token="title-md">Avoid rejection traps</h3>
+              <p class="font-body text-body-sm text-grey" data-design-text-token="body-sm">Spot name mismatches, affidavit errors, and office caveats early.</p>
+            </div>
+            <div class="rounded-lg border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-2">
+              <span class="font-mono text-mono-md text-primary" data-design-text-token="mono-md">04 · Roadmap</span>
+              <h3 class="font-title text-title-md text-navy" data-design-text-token="title-md">Save &amp; print summary</h3>
+              <p class="font-body text-body-sm text-grey" data-design-text-token="body-sm">Track progress locally in your browser or print for your visit.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Shared Footer -->
+    <footer class="border-t border-light-outline-variant bg-light-surface py-10">
+      <div class="mx-auto flex max-w-[1200px] flex-col md:flex-row items-start md:items-center justify-between gap-6 px-6">
+        <div class="flex items-center gap-3">
+          <div class="flex h-8 w-8 items-center justify-center rounded bg-navy text-white">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 4.5L14.1 9.9L19.5 12L14.1 14.1L12 19.5L9.9 14.1L4.5 12L9.9 9.9L12 4.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+          <div>
+            <p class="font-title text-title-md text-navy" data-design-text-token="title-md">Seva<span class="text-light-on-success-container">Path</span></p>
+            <p class="font-body text-body-sm text-grey" data-design-text-token="body-sm">One Platform. Every Citizen. The Right Way to Apply.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-6 font-body text-body-sm text-grey">
+          <a href="../explore-services/ExploreServices.html" class="hover:text-navy">Explore services</a>
+          <a href="../state-selection/StateSelection.html" class="hover:text-navy">States &amp; UTs</a>
+          <a href="#how-it-works" class="hover:text-navy">How it works</a>
+          <span>Privacy-first · Data stays in your browser</span>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+
+</body></html>

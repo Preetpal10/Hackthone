@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #101828;
+  --color-primary: #2454D6;
+  --color-on-primary: #FFFFFF;
+  --color-light-blue: #F4F7FF;
+  --color-success: #159B72;
+  --color-warning: #E9A23B;
+  --color-error: #DC4C4C;
+  --color-grey: #667085;
+  --color-orange-dot: #F97316;
+
+  --color-light-surface: #FFFFFF;
+  --color-light-on-surface: #101828;
+  --color-light-surface-tint: #F4F7FF;
+  --color-light-surface-container: #F8FAFC;
+  --color-light-surface-container-low: #F1F5F9;
+  --color-light-on-surface-variant: #667085;
+  --color-light-outline: #D0D5DD;
+  --color-light-outline-variant: #EAECF0;
+  --color-light-primary-container: #EFF0FF;
+  --color-light-on-primary-container: #00277E;
+  --color-light-success-container: #ECFDF5;
+  --color-light-on-success-container: #00513A;
+  --color-light-warning-container: #FFEEDD;
+  --color-light-on-warning-container: #643F00;
+  --color-light-error-container: #FFEDEB;
+  --color-light-on-error-container: #8E101B;
+
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-headline: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-label: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #FFFFFF;
+    color: #101828;
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #FFFFFF !important;
+  }
+
+  .print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}
