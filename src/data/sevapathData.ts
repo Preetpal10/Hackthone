@@ -1,338 +1,452 @@
 import {
   ChecklistItem,
+  CitizenDocument,
   DistrictInfo,
   RegionInfo,
   RoadmapStep,
   SavedApplication,
   ServiceDefinition,
   ServiceId,
+  ServiceLocationMetadata,
+  ServiceSourceRecord,
   WarningItem,
 } from '../types';
+import { isDocumentExpired } from '../services/documentService';
+
+import {
+  COVERAGE_COMING_SOON_MESSAGE,
+  DELHI_DISTRICTS,
+  HARYANA_DISTRICTS,
+  isSupportedServiceState,
+  PUNJAB_DISTRICTS,
+  STATE_SERVICE_RULES,
+  SupportedStateName,
+} from './stateRulesData';
+
+export const LAST_VERIFIED_DATE = '2026-12-02';
+
+export const OFFICIAL_PORTALS = {
+  himseva: 'https://himseva.hp.gov.in/',
+  hpTransport: 'https://himachal.nic.in/transport/',
+  sewaPunjab: 'https://esewa.punjab.gov.in/',
+  saralHaryana: 'https://saralharyana.gov.in/',
+  edistrictDelhi: 'https://edistrict.delhigovt.nic.in/',
+  sarathi: 'https://sarathi.parivahan.gov.in/',
+  incomeTax: 'https://www.incometax.gov.in/',
+  passportSeva: 'https://www.passportindia.gov.in/',
+} as const;
+
+export const UNVERIFIED_STATE_NOTE = COVERAGE_COMING_SOON_MESSAGE;
+export const UNVERIFIED_CONFIRM_NOTE = 'Coverage Coming Soon – Requirements are being verified. Confirm with the relevant government department.';
 
 export const INDIAN_REGIONS: RegionInfo[] = [
   {
     name: 'Andhra Pradesh',
     code: 'AP',
     type: 'State',
-    portal: 'gramawardsachivalayam.ap.gov.in',
-    rpo: 'RPO Vijayawada / Visakhapatnam',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 26,
-    summaryNote: 'Ward/Village Sachivalayam & Meeseva portal guidance configured for Andhra Pradesh.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Arunachal Pradesh',
     code: 'AR',
     type: 'State',
-    portal: 'eservice.arunachal.gov.in',
-    rpo: 'RPO Guwahati',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 26,
-    summaryNote: 'e-Service Arunachal & Deputy Commissioner office rules configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Assam',
     code: 'AS',
     type: 'State',
-    portal: 'rtps.assam.gov.in',
-    rpo: 'RPO Guwahati',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 35,
-    summaryNote: 'Assam Right to Public Service (RTPS) & Sewa Setu guidance configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Bihar',
     code: 'BR',
     type: 'State',
-    portal: 'serviceonline.bihar.gov.in',
-    rpo: 'RPO Patna',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 38,
-    summaryNote: 'RTPS Bihar (ServicePlus) & Circle Officer verification rules configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Chhattisgarh',
     code: 'CG',
     type: 'State',
-    portal: 'edistrict.cgstate.gov.in',
-    rpo: 'RPO Raipur',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 33,
-    summaryNote: 'e-District Chhattisgarh & Lok Seva Kendra guidance configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Goa',
     code: 'GA',
     type: 'State',
-    portal: 'goaonline.gov.in',
-    rpo: 'RPO Panaji',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 2,
-    summaryNote: 'Goa Online & Mamlatdar verification rules configured for North & South Goa.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Gujarat',
     code: 'GJ',
     type: 'State',
-    portal: 'digitalgujarat.gov.in',
-    rpo: 'RPO Ahmedabad / Surat / Rajkot',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 33,
-    summaryNote: 'Digital Gujarat & Talati/Mamlatdar guidance configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Haryana',
     code: 'HR',
     type: 'State',
+    verified: false,
+    supportedForServices: true,
+    coverageStatus: 'Verified',
     portal: 'saralharyana.gov.in',
-    rpo: 'RPO Chandigarh / Delhi',
+    portalUrl: OFFICIAL_PORTALS.saralHaryana,
+    rpo: 'RPO Delhi / Chandigarh (check passportindia.gov.in)',
     districtCount: 22,
-    summaryNote: 'Antyodaya-SARAL & Parivar Pehchan Patra (PPP) rules configured for Haryana.',
+    summaryNote:
+      'Supported state · Antyodaya-Saral Haryana portal with Parivar Pehchan Patra (PPP) verification & Sarathi Haryana.',
   },
   {
     name: 'Himachal Pradesh',
     code: 'HP',
     type: 'Demo',
-    portal: 'edistrict.hp.gov.in',
+    verified: true,
+    supportedForServices: true,
+    coverageStatus: 'Verified',
+    portal: 'himseva.hp.gov.in',
+    portalUrl: OFFICIAL_PORTALS.himseva,
     rpo: 'RPO Shimla',
     districtCount: 12,
-    summaryNote: '12 districts supported · Full e-District, Sarathi RTO, and RPO Shimla guidance ready.',
+    summaryNote:
+      'Primary verified demonstration state · All 12 districts mapped with HimSeva, HP Transport / Sarathi, and RPO Shimla details.',
   },
   {
     name: 'Jharkhand',
     code: 'JH',
     type: 'State',
-    portal: 'jharsewa.jharkhand.gov.in',
-    rpo: 'RPO Ranchi',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 24,
-    summaryNote: 'JharSewa & Pragya Kendra guidance configured for Jharkhand.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Karnataka',
     code: 'KA',
     type: 'State',
-    portal: 'sevasindhu.karnataka.gov.in',
-    rpo: 'RPO Bengaluru',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 31,
-    summaryNote: 'Seva Sindhu & Nadakacheri revenue rules configured for Karnataka.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Kerala',
     code: 'KL',
     type: 'State',
-    portal: 'edistrict.kerala.gov.in',
-    rpo: 'RPO Thiruvananthapuram / Kochi',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 14,
-    summaryNote: 'e-District Kerala & Akshaya Centre guidance configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Madhya Pradesh',
     code: 'MP',
     type: 'State',
-    portal: 'mpedistrict.gov.in',
-    rpo: 'RPO Bhopal',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 55,
-    summaryNote: 'MP e-District & Lok Seva Kendra rules configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Maharashtra',
     code: 'MH',
     type: 'State',
-    portal: 'aaplesarkar.mahaonline.gov.in',
-    rpo: 'RPO Mumbai / Pune / Nagpur',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 36,
-    summaryNote: 'Aaple Sarkar & MahaOnline Setu Kendra guidance configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Manipur',
     code: 'MN',
     type: 'State',
-    portal: 'eservicesmanipur.gov.in',
-    rpo: 'RPO Guwahati',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 16,
-    summaryNote: 'e-Services Manipur & DC office verification rules configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Meghalaya',
     code: 'ML',
     type: 'State',
-    portal: 'meghalaya.gov.in',
-    rpo: 'RPO Guwahati',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 12,
-    summaryNote: 'Meghalaya e-District & CSC guidance configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Mizoram',
     code: 'MZ',
     type: 'State',
-    portal: 'edistrict.mizoram.gov.in',
-    rpo: 'RPO Guwahati',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 11,
-    summaryNote: 'e-District Mizoram & Local Council verification rules configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Nagaland',
     code: 'NL',
     type: 'State',
-    portal: 'edistrict.nagaland.gov.in',
-    rpo: 'RPO Guwahati',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 16,
-    summaryNote: 'e-District Nagaland & DC/ADC verification guidance configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Odisha',
     code: 'OD',
     type: 'State',
-    portal: 'edistrict.odisha.gov.in',
-    rpo: 'RPO Bhubaneswar',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 30,
-    summaryNote: 'Odisha e-District & Mo Seba Kendra verification rules configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Punjab',
     code: 'PB',
     type: 'State',
-    portal: 'connect.punjab.gov.in',
+    verified: false,
+    supportedForServices: true,
+    coverageStatus: 'Verified',
+    portal: 'esewa.punjab.gov.in',
+    portalUrl: OFFICIAL_PORTALS.sewaPunjab,
     rpo: 'RPO Chandigarh / Jalandhar / Amritsar',
     districtCount: 23,
-    summaryNote: 'Sewa Kendra & e-Sewa Punjab rules configured.',
+    summaryNote:
+      'Supported state · e-Sewa Punjab / Sewa Kendra workflows for Income & Caste Certificates alongside Sarathi Punjab.',
   },
   {
     name: 'Rajasthan',
     code: 'RJ',
     type: 'State',
-    portal: 'emitra.rajasthan.gov.in',
-    rpo: 'RPO Jaipur',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 50,
-    summaryNote: 'e-Mitra & Jan Aadhaar verification rules configured for Rajasthan.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Sikkim',
     code: 'SK',
     type: 'State',
-    portal: 'sikkim.gov.in',
-    rpo: 'RPO Kolkata',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 6,
-    summaryNote: 'Sikkim e-District & DAC office rules configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Tamil Nadu',
     code: 'TN',
     type: 'State',
-    portal: 'tnedistrict.tn.gov.in',
-    rpo: 'RPO Chennai / Madurai / Coimbatore',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 38,
-    summaryNote: 'TNeGA e-Sevai & VAO/RI verification guidance configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Telangana',
     code: 'TS',
     type: 'State',
-    portal: 'ts.meeseva.telangana.gov.in',
-    rpo: 'RPO Hyderabad',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 33,
-    summaryNote: 'MeeSeva Telangana & MRO/Tahsildar guidance configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Tripura',
     code: 'TR',
     type: 'State',
-    portal: 'edistrict.tripura.gov.in',
-    rpo: 'RPO Kolkata',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 8,
-    summaryNote: 'e-District Tripura & SDM verification rules configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Uttar Pradesh',
     code: 'UP',
     type: 'State',
-    portal: 'edistrict.up.gov.in',
-    rpo: 'RPO Lucknow / Ghaziabad / Bareilly',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 75,
-    summaryNote: 'e-District UP & Jan Seva Kendra (Lekhpal verification) rules configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Uttarakhand',
     code: 'UK',
     type: 'State',
-    portal: 'eservices.uk.gov.in',
-    rpo: 'RPO Dehradun',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 13,
-    summaryNote: 'Apuni Sarkar & Uttarakhand e-District guidance configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'West Bengal',
     code: 'WB',
     type: 'State',
-    portal: 'edistrict.wb.gov.in',
-    rpo: 'RPO Kolkata',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 23,
-    summaryNote: 'WB e-District & Bangla Sahayata Kendra (BSK) guidance configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Andaman & Nicobar Islands',
     code: 'AN',
     type: 'UT',
-    portal: 'edistrict.andaman.gov.in',
-    rpo: 'RPO Chennai',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 3,
-    summaryNote: 'Andaman & Nicobar e-District & Tehsil rules configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Chandigarh',
     code: 'CH',
     type: 'UT',
-    portal: 'chdservices.gov.in',
-    rpo: 'RPO Chandigarh',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 1,
-    summaryNote: 'Sampark Centre & UT Administration Chandigarh rules configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Dadra & Nagar Haveli & Daman & Diu',
     code: 'DN',
     type: 'UT',
-    portal: 'dnh.gov.in',
-    rpo: 'RPO Surat',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 3,
-    summaryNote: 'UT e-District & Mamlatdar verification guidance configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Delhi (NCT)',
     code: 'DL',
     type: 'UT',
+    verified: false,
+    supportedForServices: true,
+    coverageStatus: 'Verified',
     portal: 'edistrict.delhigovt.nic.in',
-    rpo: 'RPO Delhi',
+    portalUrl: OFFICIAL_PORTALS.edistrictDelhi,
+    rpo: 'RPO Delhi (PSK / POPSK)',
     districtCount: 11,
-    summaryNote: 'e-District Delhi & SDM Revenue Sub-Division guidance configured.',
+    summaryNote:
+      'Supported UT · e-District Delhi revenue workflows (SDM / Tehsildar) alongside Delhi Transport via Sarathi.',
   },
   {
     name: 'Jammu & Kashmir',
     code: 'JK',
     type: 'UT',
-    portal: 'jansugam.jk.gov.in',
-    rpo: 'RPO Jammu / Srinagar',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 20,
-    summaryNote: 'JanSugam e-UNNAT & Tehsildar verification rules configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Ladakh',
     code: 'LA',
     type: 'UT',
-    portal: 'edistrict.ladakh.gov.in',
-    rpo: 'RPO Jammu',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 2,
-    summaryNote: 'Ladakh e-District & Leh/Kargil Tehsil rules configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Lakshadweep',
     code: 'LD',
     type: 'UT',
-    portal: 'edistrict.lakshadweep.gov.in',
-    rpo: 'RPO Kochi',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 1,
-    summaryNote: 'Lakshadweep e-District & Island SDO verification rules configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
   {
     name: 'Puducherry',
     code: 'PY',
     type: 'UT',
-    portal: 'edistrict.py.gov.in',
-    rpo: 'RPO Chennai',
+    verified: false,
+    portal: 'Not verified',
+    portalUrl: '',
+    rpo: 'Not verified (check passportindia.gov.in)',
     districtCount: 4,
-    summaryNote: 'Puducherry e-District & Taluk office verification guidance configured.',
+    summaryNote: UNVERIFIED_STATE_NOTE,
   },
 ];
 
@@ -340,134 +454,209 @@ export const HIMACHAL_DISTRICTS: DistrictInfo[] = [
   {
     name: 'Bilaspur',
     code: 'BLS',
-    rto: 'HP-24',
-    tehsil: 'Tehsil Sadar Bilaspur',
-    passportCenter: 'RPO Shimla',
-    note: 'e-District & RTO Bilaspur · RPO Shimla',
+    rto: 'HP-24 (RLA Bilaspur)',
+    tehsil: 'Tehsildar / Naib Tehsildar (Bilaspur District)',
+    passportCenter: 'RPO Shimla (PSK Shimla / POPSK Hamirpur)',
+    note: 'HimSeva Portal · District Transport/RLA · RPO Shimla jurisdiction',
   },
   {
     name: 'Chamba',
     code: 'CHM',
-    rto: 'HP-48',
-    tehsil: 'Tehsil Chamba',
-    passportCenter: 'RPO Shimla',
-    note: 'e-District & RTO Chamba · RPO Shimla',
+    rto: 'HP-48 (RLA Chamba)',
+    tehsil: 'Tehsildar / Naib Tehsildar (Chamba District)',
+    passportCenter: 'RPO Shimla (PSK Shimla / POPSK Palampur)',
+    note: 'HimSeva Portal · District Transport/RLA · RPO Shimla jurisdiction',
   },
   {
     name: 'Hamirpur',
     code: 'HMR',
-    rto: 'HP-22',
-    tehsil: 'Tehsil Hamirpur',
-    passportCenter: 'PSK Hamirpur',
-    note: 'e-District & RTO Hamirpur · PSK Hamirpur',
+    rto: 'HP-22 (RLA Hamirpur)',
+    tehsil: 'Tehsildar / Naib Tehsildar (Hamirpur District)',
+    passportCenter: 'RPO Shimla (POPSK Hamirpur / PSK Shimla)',
+    note: 'HimSeva Portal · District Transport/RLA · RPO Shimla jurisdiction',
   },
   {
     name: 'Kangra',
     code: 'KNG',
-    rto: 'HP-39 / HP-40',
-    tehsil: 'Tehsil Dharamshala',
-    passportCenter: 'PSK Palampur',
-    note: 'e-District & RTO Dharamshala · PSK Palampur',
+    rto: 'HP-39 / HP-40 (RTO / RLA Kangra)',
+    tehsil: 'Tehsildar / Naib Tehsildar (Kangra District)',
+    passportCenter: 'RPO Shimla (POPSK Palampur / PSK Shimla)',
+    note: 'HimSeva Portal · RTO/RLA Kangra · RPO Shimla jurisdiction',
   },
   {
     name: 'Kinnaur',
     code: 'KNR',
-    rto: 'HP-25',
-    tehsil: 'Tehsil Reckong Peo',
-    passportCenter: 'RPO Shimla',
-    note: 'Tribal Sub-Plan · e-District Kinnaur',
+    rto: 'HP-25 (RLA Kinnaur)',
+    tehsil: 'Tehsildar / Naib Tehsildar (Kinnaur District)',
+    passportCenter: 'RPO Shimla (PSK Shimla)',
+    note: 'HimSeva Portal · Tribal Sub-Plan District · RPO Shimla jurisdiction',
   },
   {
     name: 'Kullu',
     code: 'KLU',
-    rto: 'HP-34',
-    tehsil: 'Tehsil Kullu',
-    passportCenter: 'RPO Shimla',
-    note: 'e-District & RTO Kullu · RPO Shimla',
+    rto: 'HP-34 (RLA Kullu)',
+    tehsil: 'Tehsildar / Naib Tehsildar (Kullu District)',
+    passportCenter: 'RPO Shimla (PSK Shimla / POPSK Palampur)',
+    note: 'HimSeva Portal · District Transport/RLA · RPO Shimla jurisdiction',
   },
   {
     name: 'Lahaul and Spiti',
     code: 'LSP',
-    rto: 'HP-42',
-    tehsil: 'Tehsil Keylong',
-    passportCenter: 'RPO Shimla',
-    note: 'Tribal Sub-Plan · Keylong / Kaza RLA',
+    rto: 'HP-42 (RLA Lahaul & Spiti)',
+    tehsil: 'Tehsildar / Naib Tehsildar (Keylong / Kaza)',
+    passportCenter: 'RPO Shimla (PSK Shimla / POPSK Palampur)',
+    note: 'HimSeva Portal · Tribal Sub-Plan District · RPO Shimla jurisdiction',
   },
   {
     name: 'Mandi',
     code: 'MND',
-    rto: 'HP-33',
-    tehsil: 'Tehsil Sadar Mandi',
-    passportCenter: 'POPSK Mandi',
-    note: 'e-District & RTO Mandi · POPSK Mandi',
+    rto: 'HP-33 (RTO / RLA Mandi)',
+    tehsil: 'Tehsildar / Naib Tehsildar (Mandi District)',
+    passportCenter: 'RPO Shimla (PSK Shimla / POPSK Palampur)',
+    note: 'HimSeva Portal · RTO/RLA Mandi · RPO Shimla jurisdiction',
   },
   {
     name: 'Shimla',
     code: 'SHM',
-    rto: 'HP-03 / HP-51',
-    tehsil: 'SDM / Tehsil Shimla',
-    passportCenter: 'RPO Shimla',
-    note: 'State Capital · RPO Shimla HQ · e-District & RTO HP-03',
+    rto: 'HP-03 / HP-51 / HP-52 (RTO / RLA Shimla)',
+    tehsil: 'Tehsildar / Naib Tehsildar (Shimla District)',
+    passportCenter: 'RPO Shimla (PSK Shimla, Panthaghati)',
+    note: 'State Capital · HimSeva Portal · RPO Shimla HQ',
   },
   {
     name: 'Sirmaur',
     code: 'SMR',
-    rto: 'HP-18',
-    tehsil: 'Tehsil Nahan',
-    passportCenter: 'RPO Shimla',
-    note: 'e-District & RTO Nahan · RPO Shimla',
+    rto: 'HP-18 (RLA Nahan / Sirmaur)',
+    tehsil: 'Tehsildar / Naib Tehsildar (Sirmaur District)',
+    passportCenter: 'RPO Shimla (PSK Shimla)',
+    note: 'HimSeva Portal · District Transport/RLA · RPO Shimla jurisdiction',
   },
   {
     name: 'Solan',
     code: 'SLN',
-    rto: 'HP-14',
-    tehsil: 'Tehsil Solan',
-    passportCenter: 'POPSK Solan',
-    note: 'e-District & RTO Solan · POPSK Solan',
+    rto: 'HP-14 (RLA Solan)',
+    tehsil: 'Tehsildar / Naib Tehsildar (Solan District)',
+    passportCenter: 'RPO Shimla (PSK Shimla)',
+    note: 'HimSeva Portal · District Transport/RLA · RPO Shimla jurisdiction',
   },
   {
     name: 'Una',
     code: 'UNA',
-    rto: 'HP-20',
-    tehsil: 'Tehsil Una',
-    passportCenter: 'POPSK Una',
-    note: 'e-District & RTO Una · POPSK Una',
+    rto: 'HP-20 (RLA Una)',
+    tehsil: 'Tehsildar / Naib Tehsildar (Una District)',
+    passportCenter: 'RPO Shimla (POPSK Hamirpur / PSK Shimla)',
+    note: 'HimSeva Portal · District Transport/RLA · RPO Shimla jurisdiction',
   },
 ];
+
+export function isRegionVerified(stateName: string): boolean {
+  return stateName === 'Himachal Pradesh';
+}
 
 export function getDistrictsForRegion(stateName: string): DistrictInfo[] {
   if (stateName === 'Himachal Pradesh') {
     return HIMACHAL_DISTRICTS;
   }
-  const region = INDIAN_REGIONS.find((r) => r.name === stateName) || INDIAN_REGIONS[8];
-  const short = region.code;
-  return [
-    {
-      name: `${stateName} Capital / HQ`,
-      code: `${short}1`,
-      rto: `${short}-01`,
-      tehsil: `SDM / Tehsil Central (${stateName})`,
-      passportCenter: region.rpo,
-      note: `${region.portal} · ${region.rpo}`,
-    },
-    {
-      name: `${stateName} Urban Circle`,
-      code: `${short}2`,
-      rto: `${short}-02`,
-      tehsil: `Municipal / Revenue Circle`,
-      passportCenter: region.rpo,
-      note: `Urban Local Body · ${region.portal}`,
-    },
-    {
-      name: `${stateName} Rural / Tehsil`,
-      code: `${short}3`,
-      rto: `${short}-03`,
-      tehsil: `Block / Taluka Revenue Office`,
-      passportCenter: region.rpo,
-      note: `Gram Panchayat & Tehsil Path · ${region.portal}`,
-    },
-  ];
+  if (stateName === 'Punjab') {
+    return PUNJAB_DISTRICTS;
+  }
+  if (stateName === 'Haryana') {
+    return HARYANA_DISTRICTS;
+  }
+  if (stateName === 'Delhi (NCT)') {
+    return DELHI_DISTRICTS;
+  }
+  return [];
 }
+
+export const SERVICE_SOURCE_RECORDS: ServiceSourceRecord[] = [
+  {
+    serviceName: 'Income Certificate',
+    requirement:
+      'Valid residence proof, affidavit stating family income from all known sources, and additional income evidence where prescribed (e.g. salary/pension/land records); verified by Patwari and approved by Tehsildar/Naib Tehsildar.',
+    applicableCategory: 'State & District Revenue Service',
+    applicableState: 'Himachal Pradesh',
+    officialSourceUrl: OFFICIAL_PORTALS.himseva,
+    verificationStatus: 'Officially verified',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
+  },
+  {
+    serviceName: 'Income Certificate',
+    requirement: 'Government portal/processing fees separate from optional Lok Mitra Kendra (LMK) / CSC service-centre user charges.',
+    applicableCategory: 'Fee Structure',
+    applicableState: 'Himachal Pradesh',
+    officialSourceUrl: OFFICIAL_PORTALS.himseva,
+    verificationStatus: 'Variable; check official portal',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
+  },
+  {
+    serviceName: 'Caste Certificate (SC / ST / OBC)',
+    requirement:
+      'Separate SC, ST, and OBC workflows. Residence proof + category-specific community/lineage supporting proof; OBC Non-Creamy Layer additionally requires income verification.',
+    applicableCategory: 'State & District Revenue Service',
+    applicableState: 'Himachal Pradesh',
+    officialSourceUrl: OFFICIAL_PORTALS.himseva,
+    verificationStatus: 'Officially verified',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
+  },
+  {
+    serviceName: 'PAN Card',
+    requirement:
+      'Fresh PAN, Correction, Reprint, and Eligible Instant e-PAN (free paperless service for Aadhaar-OTP holders with no existing PAN). Holding more than one PAN is prohibited under Section 272B of the Income Tax Act.',
+    applicableCategory: 'Central Tax Service',
+    applicableState: 'All India',
+    officialSourceUrl: OFFICIAL_PORTALS.incomeTax,
+    verificationStatus: 'Officially verified',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
+  },
+  {
+    serviceName: 'PAN Card',
+    requirement: 'Protean / UTIITSL processing & dispatch fees vary by service route (Instant e-PAN vs Form 49A / Correction / Reprint & domestic vs foreign dispatch).',
+    applicableCategory: 'Fee Structure',
+    applicableState: 'All India',
+    officialSourceUrl: OFFICIAL_PORTALS.incomeTax,
+    verificationStatus: 'Variable; check official portal',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
+  },
+  {
+    serviceName: 'Driving Licence',
+    requirement:
+      'Learner Licence (valid 6 months; Permanent DL eligible after 30 days), Renewal, and Duplicate DL. Minimum age varies by vehicle class (16 gearless <=50cc, 18 geared/LMV, 20 transport). Form 1 applies to all; Form 1A medical certificate applies conditionally (40+ / transport).',
+    applicableCategory: 'Central & State Transport Service',
+    applicableState: 'Himachal Pradesh & All India (Sarathi)',
+    officialSourceUrl: OFFICIAL_PORTALS.sarathi,
+    verificationStatus: 'Officially verified',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
+  },
+  {
+    serviceName: 'Driving Licence',
+    requirement: 'Himachal Pradesh Transport Department regional RTO/RLA licensing rules and Sarathi fee schedule.',
+    applicableCategory: 'State Transport Authority',
+    applicableState: 'Himachal Pradesh',
+    officialSourceUrl: OFFICIAL_PORTALS.hpTransport,
+    verificationStatus: 'Variable; check official portal',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
+  },
+  {
+    serviceName: 'Passport',
+    requirement:
+      'Fresh and Re-issue workflows for Adult and Minor under Normal and Tatkaal schemes. RPO Shimla oversees all 12 districts of Himachal Pradesh via PSK Shimla and jurisdictional POPSKs.',
+    applicableCategory: 'Central Consular Service',
+    applicableState: 'All India (RPO Shimla for Himachal Pradesh)',
+    officialSourceUrl: OFFICIAL_PORTALS.passportSeva,
+    verificationStatus: 'Officially verified',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
+  },
+  {
+    serviceName: 'Passport',
+    requirement: 'Passport fee varies by applicant age, Fresh vs Re-issue/Lost/Damaged, 36 vs 60 pages, and Normal vs Tatkaal; confirm via Passport Seva Fee Calculator.',
+    applicableCategory: 'Fee Structure',
+    applicableState: 'All India',
+    officialSourceUrl: OFFICIAL_PORTALS.passportSeva,
+    verificationStatus: 'Variable; check official portal',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
+  },
+];
 
 export const SERVICES: Record<ServiceId, ServiceDefinition> = {
   income: {
@@ -478,86 +667,107 @@ export const SERVICES: Record<ServiceId, ServiceDefinition> = {
     category: 'state',
     categoryBadge: 'State & District',
     badgeVariant: 'primary',
-    footerBadge: '7–15 days',
+    footerBadge: 'HimSeva HP Verified',
     footerBadgeVariant: 'success',
-    shortSummary: 'Residence proof and family income affidavit guidance for scholarships, EWS, and welfare schemes.',
-    exploreDesc: 'Certifies annual family income from all known sources. Required for scholarships, EWS reservation, and state welfare benefits.',
+    purpose: 'Certifies annual family income from all known sources for schemes, admissions, and concessions.',
+    department: 'State Revenue Department (Tehsildar / SDM / e-District)',
+    applicationType: 'Hybrid',
+    requiredProfileInfo: ['Full Name', 'State & District', 'Occupation / Income Source', 'Address Type'],
+    shortSummary:
+      'Residence proof, family income affidavit from known sources, and conditional occupation evidence for Himachal Pradesh & supported states.',
+    exploreDesc:
+      'Certifies annual family income from all known sources via HimSeva (HP) after Patwari inquiry and Tehsildar approval.',
     issuingOfficeLabel: 'Issuing Office',
-    issuingOffice: 'Tehsildar / e-District',
-    feeLabel: 'Typical Fee',
-    typicalFee: '₹15 – ₹50',
-    timeline: '7–15 working days',
-    detailBadge: 'State & District Service',
+    issuingOffice: 'Tehsildar / HimSeva HP',
+    feeLabel: 'Fee Status',
+    typicalFee: 'Govt + optional LMK fee',
+    timeline: 'Varies with Patwari inquiry',
+    officialPortalUrl: OFFICIAL_PORTALS.himseva,
+    officialPortalLabel: 'HimSeva Portal (himseva.hp.gov.in)',
+    verificationStatus: 'Officially verified',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
+    detailBadge: 'State & District · HimSeva HP',
     detailTitlePrefix: 'Income Certificate',
     detailDesc:
-      'Official certification of annual family income from all known sources, issued by the Tehsildar or Naib Tehsildar through e-District or your nearest citizen service centre.',
+      'Issued by the Tehsildar or Naib Tehsildar after local revenue inquiry (Patwari / Municipal report). Requirements shown here are verified for Himachal Pradesh via HimSeva.',
     requirements: [
-      'Valid state residence proof (Bonafide certificate, Ration Card, or Electricity/Water bill).',
-      'Self-declaration or notarized affidavit clearly stating annual family income from all known sources.',
-      'Patwari / Ward Councillor income verification report (mandatory for rural and urban Tehsil scrutiny).',
+      'Valid residence proof within the district (e.g., Ration Card, Aadhaar Card, Voter ID, or Utility bill).',
+      'Self-declaration / affidavit stating annual family income from all known sources (no unverified stamp-paper rule assumed).',
+      'Additional income proof only where prescribed for your income source (e.g., salary slip, pension slip, or land/revenue record).',
+      'Field verification by Patwari / local revenue staff followed by Tehsildar / Naib Tehsildar digital approval.',
     ],
     questions: [
       {
-        id: 'applicant_status',
-        title: 'Who is applying for the Income Certificate?',
-        helpText: 'Determines whether family head records or student dependent proofs are required.',
-        options: [
-          { id: 'student', label: 'Student / Dependent (with Parent Income)' },
-          { id: 'head', label: 'Head of Family / Self-Earning Adult' },
-          { id: 'senior', label: 'Senior Citizen / Pensioner' },
-        ],
-      },
-      {
         id: 'purpose',
-        title: 'What is the primary purpose of your Income Certificate?',
-        helpText: 'Your purpose determines the income ceiling, affidavit format, and whether central or state rules apply.',
+        title: 'What is the purpose of your Income Certificate?',
+        helpText: 'Do not assume scholarship or EWS unless you specifically need the certificate for those schemes.',
         options: [
+          { id: 'general', label: 'General Official / Family Income Verification' },
           {
             id: 'scholarship',
-            label: 'College Scholarship / Fee Waiver',
+            label: 'Scholarship / Educational Fee Concession',
             conditional: {
               id: 'scholarship_holder',
-              title: 'Conditional Follow-up: Student Bonafide Check',
-              description: "Since you selected Scholarship, is the certificate being issued in the student's name or parent's name?",
+              title: 'Conditional Follow-up: Applicant Name Check',
+              description: 'Confirm whether the scholarship portal requires parent/guardian or student details on the certificate.',
               options: [
-                { id: 'parent', label: 'Parent / Guardian Name (Recommended)' },
-                { id: 'student', label: 'Student Name' },
+                { id: 'parent', label: 'Parent / Guardian details included' },
+                { id: 'student', label: 'Student name directly' },
               ],
             },
           },
           {
             id: 'ews',
-            label: 'EWS Reservation (Central / State)',
+            label: 'Economically Weaker Section (EWS) Purpose',
             conditional: {
               id: 'ews_assets',
-              title: 'Conditional Follow-up: Asset & Land Ceiling',
-              description: 'EWS requires total family income under ₹8 lakh AND verification of residential/agricultural land limits.',
+              title: 'Conditional Follow-up: EWS Eligibility Check',
+              description: 'EWS requires separate asset/land limit compliance in addition to family income limits.',
               options: [
-                { id: 'under_limit', label: 'Family meets ₹8L & land limit' },
-                { id: 'unsure', label: 'Need Patwari land check first' },
+                { id: 'under_limit', label: 'Need standard EWS income & asset verification' },
+                { id: 'unsure', label: 'Unsure — verify EWS norms with Tehsil first' },
               ],
             },
           },
-          { id: 'welfare', label: 'State Welfare / Pension / Legal Aid' },
-        ],
-      },
-      {
-        id: 'residence_type',
-        title: 'What type of residential area do you live in?',
-        helpText: 'Urban wards require Municipal Councillor countersignature, while rural areas use Patwari & Panchayat reports.',
-        options: [
-          { id: 'urban', label: 'Urban Ward / Municipal Corporation' },
-          { id: 'rural', label: 'Rural Gram Panchayat / Village' },
+          { id: 'welfare', label: 'State Welfare / Subsidy / Pension Scheme' },
         ],
       },
       {
         id: 'income_source',
-        title: 'What are your household sources of income?',
-        helpText: 'Every active income category must be declared on the affidavit to prevent Tehsil return.',
+        title: 'What is the primary household income source?',
+        helpText: 'Occupation-specific supporting documents are only requested where applicable.',
         options: [
-          { id: 'salaried_agri', label: 'Salaried & Agriculture' },
-          { id: 'salaried', label: 'Salaried / Government / Private Job' },
-          { id: 'self_employed', label: 'Business / Self-Employed / Farming' },
+          { id: 'salary', label: 'Salary (Government or Private Employment)' },
+          { id: 'agriculture', label: 'Agriculture / Horticulture / Land' },
+          { id: 'business', label: 'Business / Self-Employed' },
+          { id: 'pension_other', label: 'Pension / Other Known Sources' },
+        ],
+      },
+      {
+        id: 'residence_proof',
+        title: 'Is valid residence proof in your district currently available?',
+        helpText: 'Only mark available if you currently have a valid address/residence document ready to upload.',
+        options: [
+          { id: 'available', label: 'Available' },
+          { id: 'not_available', label: 'Not available yet' },
+        ],
+      },
+      {
+        id: 'income_affidavit',
+        title: 'Is an affidavit / self-declaration of family income from known sources ready?',
+        helpText: 'Confirm availability only; SevaPath never asks for personal ID numbers.',
+        options: [
+          { id: 'available', label: 'Available' },
+          { id: 'not_available', label: 'Not available yet' },
+        ],
+      },
+      {
+        id: 'residence_type',
+        title: 'Which local verification jurisdiction applies?',
+        helpText: 'Rural applications route through the Gram Panchayat / Patwari Halqa; urban applications use Municipal Ward verification.',
+        options: [
+          { id: 'rural', label: 'Rural Gram Panchayat / Patwari Halqa' },
+          { id: 'urban', label: 'Urban Municipal Ward' },
         ],
       },
     ],
@@ -566,76 +776,87 @@ export const SERVICES: Record<ServiceId, ServiceDefinition> = {
     id: 'caste',
     code: 'CST',
     name: 'Caste Certificate',
-    shortName: 'Caste Certificate (SC/ST & OBC)',
+    shortName: 'Caste Certificate (SC / ST / OBC)',
     category: 'state',
     categoryBadge: 'State & District',
     badgeVariant: 'primary',
-    footerBadge: '10–21 days',
+    footerBadge: 'SC · ST · OBC Separate',
     footerBadgeVariant: 'success',
-    shortSummary: 'Separate SC/ST and OBC (Non-Creamy Layer) document paths, patwari reports, and state portal rules.',
-    exploreDesc: 'Dedicated guidance for SC/ST and OBC (Creamy vs Non-Creamy Layer) applications with patwari & revenue verification steps.',
+    purpose: 'Establishes SC, ST, or OBC category status with separate category-specific evidentiary paths.',
+    department: 'State Revenue / Social Justice Department (Tehsildar / SDM)',
+    applicationType: 'Hybrid',
+    requiredProfileInfo: ['Full Name', 'Father / Mother Name', 'Permanent State & District', 'Income Source (OBC NCL)'],
+    shortSummary:
+      'Separate SC, ST, and OBC document workflows via HimSeva HP & supported state portals without mixing category-specific rules.',
+    exploreDesc:
+      'Distinct document paths for Scheduled Caste (SC), Scheduled Tribe (ST), and Other Backward Class (OBC) certificates in Himachal Pradesh.',
     issuingOfficeLabel: 'Issuing Office',
-    issuingOffice: 'SDM / Tehsil',
-    feeLabel: 'Typical Fee',
-    typicalFee: '₹15 – ₹50',
-    timeline: '10–21 working days',
-    detailBadge: 'State & District · SC/ST & OBC',
-    detailTitlePrefix: 'Caste Certificate — SC/ST & OBC Guidance',
+    issuingOffice: 'Tehsildar / SDM (HimSeva)',
+    feeLabel: 'Fee Status',
+    typicalFee: 'Govt + optional LMK fee',
+    timeline: 'Varies with Patwari inquiry',
+    officialPortalUrl: OFFICIAL_PORTALS.himseva,
+    officialPortalLabel: 'HimSeva Portal (himseva.hp.gov.in)',
+    verificationStatus: 'Officially verified',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
+    detailBadge: 'State & District · Separate SC / ST / OBC Rules',
+    detailTitlePrefix: 'Caste Certificate — SC / ST / OBC Guidance',
     detailDesc:
-      'Separate application workflows for Scheduled Caste (SC), Scheduled Tribe (ST), and Other Backward Classes (OBC Non-Creamy Layer) with revenue & lineage verification.',
+      'SC, ST, and OBC certificates follow separate evidentiary rules. Income verification applies to OBC Non-Creamy Layer status and is not imposed as a universal requirement for SC/ST applications.',
     requirements: [
-      'SC/ST: Lineage proof via Jamabandi / Parivar Register and paternal caste verification.',
-      'OBC (NCL): Valid Income Certificate + Non-Creamy Layer declaration confirming annual family income below ₹8 lakh.',
-      'Patwari and Gram Panchayat Pradhan / Municipal verification before SDM/Tehsildar approval.',
+      'SC & ST: Valid residence proof plus category-specific supporting community/lineage/employer/Panchayat proof.',
+      'OBC (Non-Creamy Layer): Valid residence proof, OBC community proof, and Income Certificate / family income verification.',
+      'Area/community-specific evidence only where officially prescribed (e.g., notified ST regions).',
+      'Local field inquiry via Patwari followed by Tehsildar / SDM digital approval on HimSeva.',
     ],
     questions: [
       {
         id: 'category_type',
         title: 'Which caste category certificate are you applying for?',
-        helpText: 'SC/ST certificates require paternal lineage proof, whereas OBC Non-Creamy Layer requires annual income verification.',
+        helpText: 'SC, ST, and OBC paths have distinct document checks and are never mixed.',
         options: [
+          { id: 'sc', label: 'Scheduled Caste (SC)' },
+          { id: 'st', label: 'Scheduled Tribe (ST)' },
           {
             id: 'obc_ncl',
-            label: 'OBC (Non-Creamy Layer)',
+            label: 'Other Backward Class (OBC)',
             conditional: {
               id: 'obc_income',
-              title: 'Conditional Follow-up: Non-Creamy Layer Ceiling',
-              description: 'Do you already hold a valid Income Certificate from the current financial year (below ₹8 lakh)?',
+              title: 'Conditional Follow-up: OBC Non-Creamy Layer Income Proof',
+              description: 'OBC Non-Creamy Layer verification typically requires a valid family Income Certificate.',
               options: [
-                { id: 'has_income', label: 'Yes, valid Income Certificate ready' },
-                { id: 'needs_income', label: 'No, need to attach income proof' },
+                { id: 'has_income', label: 'Income Certificate / proof available' },
+                { id: 'needs_income', label: 'Income Certificate not available yet' },
               ],
             },
           },
-          { id: 'sc', label: 'Scheduled Caste (SC)' },
-          { id: 'st', label: 'Scheduled Tribe (ST)' },
         ],
       },
       {
         id: 'usage_scope',
         title: 'Where will this Caste Certificate be submitted?',
-        helpText: 'Central government jobs/admissions require the prescribed Central format instead of state-only format.',
+        helpText: 'Confirm whether you need State format or Central Government format at submission time.',
         options: [
-          { id: 'central', label: 'Central Govt Jobs / NEET / JEE / UPSC' },
-          { id: 'state', label: 'State Govt Schemes & Admissions' },
+          { id: 'state', label: 'State Government Schemes & Admissions' },
+          { id: 'central', label: 'Central Government Employment / Admissions' },
         ],
       },
       {
-        id: 'lineage_proof',
-        title: 'Which paternal lineage record is available in your family?',
-        helpText: 'Revenue clerks verify caste continuity through father or paternal grandfather records.',
+        id: 'supporting_evidence',
+        title: 'Is category-specific supporting evidence (lineage, Parivar Register, community/employer record) available?',
+        helpText: 'Select "Not available yet" if you still need to collect family or community records.',
         options: [
-          { id: 'father_cert', label: "Father's / Sibling's existing Caste Certificate" },
-          { id: 'jamabandi', label: 'Jamabandi / Shajra Nasab / Parivar Register' },
+          { id: 'available', label: 'Available' },
+          { id: 'not_available', label: 'Not available yet' },
         ],
       },
       {
-        id: 'residence_area',
-        title: 'Where is your permanent revenue record maintained?',
-        helpText: 'Determines whether your local verification happens at the Panchayat or Municipal Ward level.',
+        id: 'residence_proof',
+        title: 'Is valid state residence proof available?',
+        helpText: 'Examples include Aadhaar, Voter ID, Ration Card, or Bonafide Himachali proof.',
         options: [
-          { id: 'rural', label: 'Rural Revenue Village (Patwari Halqa)' },
-          { id: 'urban', label: 'Urban Municipal Ward' },
+          { id: 'available', label: 'Available' },
+          { id: 'not_available', label: 'Not available yet' },
         ],
       },
     ],
@@ -648,71 +869,109 @@ export const SERVICES: Record<ServiceId, ServiceDefinition> = {
     category: 'central',
     categoryBadge: 'Central Govt',
     badgeVariant: 'success',
-    footerBadge: '48 hrs e-PAN',
+    footerBadge: 'Fresh · Correction · Reprint · e-PAN',
     footerBadgeVariant: 'success',
-    shortSummary: 'Form 49A requirements via Protean (NSDL) or UTIITSL, e-KYC vs physical submission, and Aadhaar linking.',
-    exploreDesc: 'New Form 49A or correction workflow through Protean (NSDL) and UTIITSL, including instant Aadhaar e-KYC and physical card rules.',
-    issuingOfficeLabel: 'Portal',
-    issuingOffice: 'Protean / UTIITSL',
-    feeLabel: 'Govt Fee',
-    typicalFee: '₹107 (India)',
-    timeline: '48 hrs e-PAN · 10–15 days card',
-    detailBadge: 'Central Government Service',
-    detailTitlePrefix: 'PAN Card — Protean (NSDL) & UTIITSL',
+    purpose: '10-character Tax Identification Number for financial, banking, and Income Tax compliance.',
+    department: 'Income Tax Department (Protean / UTIITSL / e-Filing Portal)',
+    applicationType: 'Online',
+    requiredProfileInfo: ['Full Name', 'Date of Birth (Adult / Minor)', 'Parent Name (if Form 49A)', 'Residential Address'],
+    shortSummary:
+      'Covers Fresh PAN, Correction, Reprint, and Eligible Instant e-PAN via Income Tax Portal with duplicate-PAN safeguard.',
+    exploreDesc:
+      'Official Income Tax India Instant e-PAN and Protean/UTIITSL guidance for Fresh PAN, Correction, and Reprint without outdated flat fees.',
+    issuingOfficeLabel: 'Authority',
+    issuingOffice: 'Income Tax Dept / Protean / UTIITSL',
+    feeLabel: 'Fee Status',
+    typicalFee: 'Free e-PAN / Variable portal fee',
+    timeline: 'Check official portal',
+    officialPortalUrl: OFFICIAL_PORTALS.incomeTax,
+    officialPortalLabel: 'Income Tax Portal (incometax.gov.in)',
+    verificationStatus: 'Variable; check official portal',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
+    detailBadge: 'Central Govt · Income Tax Department',
+    detailTitlePrefix: 'PAN Card — Income Tax & Authorized Portals',
     detailDesc:
-      'All-India Permanent Account Number (Form 49A) application or correction workflow, supporting instant Aadhaar e-KYC and physical card dispatch.',
+      'Covers Fresh PAN, Correction/Update, Reprint of lost/damaged card, and free Instant e-PAN (for eligible individuals with Aadhaar-linked OTP and no existing PAN). Holding two PANs is prohibited.',
     requirements: [
-      'Aadhaar Card with active mobile number for instant OTP-based e-KYC (paperless).',
-      'Proof of Date of Birth and Address matching Aadhaar spelling character-for-character.',
-      'Two passport-size photographs and signature scan if choosing physical Form 49A mode.',
+      'Check first whether you already have an allotted PAN — if yes, use Correction or Reprint rather than Fresh PAN.',
+      'Eligible Instant e-PAN (incometax.gov.in): Requires active Aadhaar + linked mobile OTP and no pre-existing PAN.',
+      'Correction / Reprint / Standard Form 49A: Processed via authorized Protean or UTIITSL portals with identity/DOB/address proof.',
+      'We only track whether your supporting documents are ready — never enter actual PAN or Aadhaar numbers here.',
     ],
     questions: [
       {
         id: 'pan_type',
-        title: 'What type of PAN request are you making?',
-        helpText: 'New applicants use Form 49A, while existing PAN holders use the Changes/Correction form.',
+        title: 'Which PAN service do you need?',
+        helpText: 'Instant e-PAN is only for eligible first-time individual applicants with Aadhaar mobile OTP.',
         options: [
-          { id: 'new_pan', label: 'New PAN Card (Indian Citizen · Form 49A)' },
           {
-            id: 'correction',
-            label: 'Name / DOB / Signature Correction or Reprint',
+            id: 'fresh_pan',
+            label: 'Fresh PAN Application',
             conditional: {
-              id: 'correction_proof',
-              title: 'Conditional Follow-up: Supporting Proof for Changes',
-              description: 'Name or DOB updates require documentary proof matching the corrected spelling.',
+              id: 'existing_pan_check',
+              title: 'Duplicate PAN Check: Have you ever been allotted a PAN earlier?',
+              description: 'Possessing more than one PAN is illegal under Section 272B of the Income Tax Act.',
               options: [
-                { id: 'aadhaar_match', label: 'Aadhaar already has updated details' },
-                { id: 'gazette_10th', label: 'Using 10th Certificate / Gazette' },
+                { id: 'no_existing', label: 'No, I do not have an existing PAN' },
+                { id: 'has_existing', label: 'Yes, I already have or lost an existing PAN' },
               ],
             },
           },
+          {
+            id: 'instant_epan',
+            label: 'Eligible Instant e-PAN (Income Tax Portal)',
+            conditional: {
+              id: 'existing_pan_check',
+              title: 'Instant e-PAN Eligibility & Duplicate Check',
+              description: 'Instant e-PAN is only for adult individuals without an existing PAN whose mobile number is linked to Aadhaar.',
+              options: [
+                { id: 'no_existing', label: 'No existing PAN & Aadhaar OTP active' },
+                { id: 'has_existing', label: 'Already hold a PAN / No active Aadhaar OTP' },
+              ],
+            },
+          },
+          {
+            id: 'correction',
+            label: 'Correction / Update in Existing PAN Details',
+            conditional: {
+              id: 'correction_proof',
+              title: 'Conditional Follow-up: Proof Supporting Requested Change',
+              description: 'Changes to name, date of birth, or photograph require valid supporting documents.',
+              options: [
+                { id: 'aadhaar_match', label: 'Aadhaar already reflects updated details' },
+                { id: 'supporting_doc', label: 'Using Gazette / Birth / Class 10th Certificate' },
+              ],
+            },
+          },
+          { id: 'reprint', label: 'Reprint of Lost / Damaged PAN (No Data Changes)' },
         ],
       },
       {
-        id: 'aadhaar_otp',
-        title: 'Is your mobile number linked with Aadhaar for OTP?',
-        helpText: 'Active Aadhaar OTP allows paperless e-KYC in 48 hours without mailing physical documents.',
+        id: 'aadhaar_available',
+        title: 'Is an Aadhaar Card with an active mobile number available?',
+        helpText: 'Determines whether paperless e-KYC / Instant e-PAN can be used.',
         options: [
-          { id: 'yes_otp', label: 'Yes, Aadhaar OTP works on my phone (Paperless e-KYC)' },
-          { id: 'no_otp', label: 'No, need scan upload / physical e-Sign mode' },
+          { id: 'available', label: 'Available (Aadhaar + active mobile OTP)' },
+          { id: 'no_otp', label: 'Aadhaar available, but mobile OTP not linked' },
+          { id: 'not_available', label: 'Aadhaar not available / using other prescribed ID' },
         ],
       },
       {
-        id: 'card_format',
-        title: 'Do you need a physical PVC PAN card delivered by post?',
-        helpText: 'e-PAN only costs ₹72, while physical PAN + e-PAN within India costs ₹107.',
+        id: 'dob_proof',
+        title: 'Is Date of Birth & Identity proof matching your details available?',
+        helpText: 'Only confirm availability; do not enter document numbers.',
         options: [
-          { id: 'both', label: 'Both Physical Card + e-PAN (₹107)' },
-          { id: 'epan_only', label: 'Digital e-PAN PDF only (₹72)' },
+          { id: 'available', label: 'Available' },
+          { id: 'not_available', label: 'Not available yet' },
         ],
       },
       {
         id: 'applicant_age',
         title: 'Is the applicant 18 years or older?',
-        helpText: 'Minor PAN applications require parent/representative assessee KYC and carry no photo on card.',
+        helpText: 'Minors require Representative Assessee KYC and are not eligible for Instant e-PAN.',
         options: [
           { id: 'adult', label: 'Adult (18+ years)' },
-          { id: 'minor', label: 'Minor (Under 18 · Parent KYC required)' },
+          { id: 'minor', label: 'Minor (Under 18 · Representative Assessee KYC)' },
         ],
       },
     ],
@@ -723,75 +982,90 @@ export const SERVICES: Record<ServiceId, ServiceDefinition> = {
     name: 'Driving Licence',
     shortName: 'Driving Licence',
     category: 'central',
-    categoryBadge: 'Parivahan / RTO',
+    categoryBadge: 'Sarathi / Transport',
     badgeVariant: 'primary',
-    footerBadge: 'LL + 30 days wait',
+    footerBadge: 'LL · DL · Renewal · Duplicate',
     footerBadgeVariant: 'warning',
-    shortSummary: 'Sarathi Parivahan Learner Licence, 30-day waiting window, Form 1A medical rules, and RTO driving test.',
-    exploreDesc: 'End-to-end Sarathi Parivahan path: Learner Licence (LL), mandatory 30-day practice window, and permanent RTO driving test.',
+    purpose: 'Authorizes driving specific motor vehicle categories after Learner Licence & skill verification.',
+    department: 'State Transport Department / RTO / RLA (via Parivahan Sarathi)',
+    applicationType: 'Hybrid',
+    requiredProfileInfo: ['Full Name', 'Date of Birth (16 / 18 / 20 / 40+ rule)', 'State & District RTO'],
+    shortSummary:
+      'Learner Licence, Permanent DL, Renewal, and Duplicate workflows using Sarathi Parivahan and state transport rules.',
+    exploreDesc:
+      'Covers Learner Licence, Permanent DL (30+ days after LL), Renewal, and Duplicate DL with vehicle-class age rules and conditional Form 1A medical guidance.',
     issuingOfficeLabel: 'Authority',
-    issuingOffice: 'District RTO / RLA',
-    feeLabel: 'Typical Fee',
-    typicalFee: '₹200 – ₹700',
-    timeline: 'LL instant · DL after 30 days',
-    detailBadge: 'Sarathi Parivahan · District RTO',
-    detailTitlePrefix: 'Driving Licence — Learner & Permanent',
+    issuingOffice: 'District RTO / RLA (Sarathi)',
+    feeLabel: 'Fee Status',
+    typicalFee: 'Variable; check Sarathi portal',
+    timeline: 'LL valid 6 months · DL after 30 days',
+    officialPortalUrl: OFFICIAL_PORTALS.sarathi,
+    officialPortalLabel: 'Sarathi Parivahan (sarathi.parivahan.gov.in)',
+    secondaryPortalUrl: OFFICIAL_PORTALS.hpTransport,
+    secondaryPortalLabel: 'HP Transport Dept (himachal.nic.in/transport)',
+    verificationStatus: 'Officially verified',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
+    detailBadge: 'Sarathi Parivahan · Himachal Transport',
+    detailTitlePrefix: 'Driving Licence — Learner, Permanent, Renewal & Duplicate',
     detailDesc:
-      'Guided path through Sarathi Parivahan for Learner Licence (LL), mandatory 30-day practice window, and RTO/RLA driving skill test.',
+      'Guided path for Learner Licence, Permanent DL, Renewal, and Duplicate DL. Minimum age and Form 1A medical requirements depend strictly on vehicle category and applicant age.',
     requirements: [
-      'Learner Licence (LL) via online Sarathi Aadhaar authentication and road-sign test.',
-      'Form 1 self-declaration of physical fitness (Form 1A medical certificate if age 40+).',
-      'In-person driving skill test at District RTO/RLA track between 30 and 180 days of LL issue.',
+      'Learner Licence must be held for at least 30 days (and within its 6-month validity) before applying for Permanent DL.',
+      'Age rules: 16+ for gearless <=50cc (parent consent), 18+ for geared two-wheeler/LMV, 20+ for transport vehicles.',
+      'Form 1 self-declaration applies generally; Form 1A medical certificate applies conditionally (e.g., age 40+ or transport category).',
+      'Check exact Sarathi / state transport fees online before payment (includes smart-card / test / late renewal fees where applicable).',
     ],
     questions: [
       {
         id: 'dl_stage',
-        title: 'Which stage of the Driving Licence process are you at?',
-        helpText: 'Every new driver must hold a valid Learner Licence for at least 30 days before booking a permanent DL test.',
+        title: 'Which Driving Licence service are you applying for?',
+        helpText: 'Each route triggers different Sarathi steps and required documents.',
         options: [
-          { id: 'fresh_ll', label: 'First-time applicant (Need Learner Licence first)' },
+          { id: 'learner', label: 'Learner Licence (LL)' },
           {
-            id: 'll_to_dl',
-            label: 'Already hold Learner Licence (30+ days old)',
+            id: 'permanent',
+            label: 'Permanent Driving Licence (DL)',
             conditional: {
-              id: 'll_validity',
-              title: 'Conditional Follow-up: LL Window Check',
-              description: 'Permanent DL slot must be booked between Day 31 and Day 180 of Learner Licence issue.',
+              id: 'll_status',
+              title: 'Conditional Follow-up: Valid Learner Licence Check',
+              description: 'Permanent DL requires a valid Learner Licence that is at least 30 days old and under 6 months old.',
               options: [
-                { id: 'within_window', label: 'Within 30–180 days window' },
-                { id: 'expired', label: 'LL expired (Must reissue LL first)' },
+                { id: 'valid_ll', label: 'Yes, valid LL held for 30+ days' },
+                { id: 'no_or_expired_ll', label: 'No LL / Under 30 days / Expired LL' },
               ],
             },
           },
-          { id: 'renewal', label: 'Driving Licence Renewal / Address Update' },
+          { id: 'renewal', label: 'Driving Licence Renewal' },
+          { id: 'duplicate', label: 'Duplicate Driving Licence (Lost / Damaged)' },
         ],
       },
       {
         id: 'vehicle_class',
-        title: 'Which vehicle class are you applying for?',
-        helpText: 'Applying for Two-Wheeler + Four-Wheeler together saves an extra RTO appointment.',
+        title: 'Which vehicle category applies?',
+        helpText: 'Minimum age and skill-test track requirements depend on vehicle class.',
         options: [
-          { id: 'mcwg_lmv', label: 'Motorcycle with Gear + Car (MCWG + LMV)' },
-          { id: 'lmv', label: 'Car / Light Motor Vehicle (LMV) only' },
-          { id: 'mcwg', label: 'Two-Wheeler (MCWG / MCWOG) only' },
+          { id: 'mcwog', label: 'Two-Wheeler Without Gear (<=50cc · Min age 16 with consent)' },
+          { id: 'mcwg_lmv', label: 'Geared Two-Wheeler / Light Motor Vehicle (Min age 18)' },
+          { id: 'transport', label: 'Transport / Commercial Vehicle (Min age 20)' },
         ],
       },
       {
         id: 'age_bracket',
         title: 'What is the applicant age bracket?',
-        helpText: 'Applicants aged 40 years or above must upload Form 1A signed by a registered medical practitioner.',
+        helpText: 'Form 1A medical fitness certificate is conditional and not required for every applicant.',
         options: [
-          { id: 'under_40', label: '18 to 39 years (Form 1 self-declaration)' },
-          { id: 'over_40', label: '40 years or older (Form 1A Medical Certificate required)' },
+          { id: 'age_16_17', label: '16 to 17 years (Gearless <=50cc only, with guardian consent)' },
+          { id: 'age_18_39', label: '18 to 39 years' },
+          { id: 'age_40_plus', label: '40 years or older (Form 1A medical certificate applies)' },
         ],
       },
       {
-        id: 'ekyc_mode',
-        title: 'How will you verify identity on Sarathi Parivahan?',
-        helpText: 'Contactless Aadhaar e-KYC lets you take the Learner Licence test from home.',
+        id: 'kyc_docs',
+        title: 'Are Age & Address proofs currently available?',
+        helpText: 'Confirm readiness only; never enter personal document numbers.',
         options: [
-          { id: 'aadhaar_home', label: 'Aadhaar e-KYC (Take LL test online from home)' },
-          { id: 'rto_visit', label: 'Physical Document Verification at District RTO/RLA' },
+          { id: 'available', label: 'Available' },
+          { id: 'not_available', label: 'Not available yet' },
         ],
       },
     ],
@@ -800,75 +1074,107 @@ export const SERVICES: Record<ServiceId, ServiceDefinition> = {
     id: 'passport',
     code: 'PSP',
     name: 'Passport',
-    shortName: 'Passport (RPO Shimla)',
+    shortName: 'Passport (RPO Shimla / Central)',
     category: 'central',
     categoryBadge: 'Central / RPO',
     badgeVariant: 'success',
-    footerBadge: '15–30 days',
+    footerBadge: 'Fresh · Reissue · Adult · Minor',
     footerBadgeVariant: 'success',
-    shortSummary: 'Passport Seva Kendra booking, Normal vs Tatkaal rules, police verification, and regional RPO guidance.',
-    exploreDesc: 'Fresh or renewal guidance via Passport Seva Kendra, ECR vs Non-ECR check, police verification, and RPO jurisdiction.',
+    purpose: 'Official Government of India travel and international identity document.',
+    department: 'Ministry of External Affairs (Passport Seva / Regional Passport Office)',
+    applicationType: 'Hybrid',
+    requiredProfileInfo: ['Full Name', 'Date of Birth (Adult / Minor)', 'Education (ECR / Non-ECR)', 'Present Address'],
+    shortSummary:
+      'Fresh or Re-issue for Adult and Minor under Normal or Tatkaal via Passport Seva and regional RPOs.',
+    exploreDesc:
+      'Central Passport Seva workflows supporting Fresh vs Re-issue, Adult vs Minor, and Normal vs Tatkaal with RPO Shimla jurisdiction for Himachal Pradesh.',
     issuingOfficeLabel: 'Office',
-    issuingOffice: 'PSK / Regional RPO',
-    feeLabel: 'Normal Fee',
-    typicalFee: '₹1,500',
-    timeline: '15–30 days (Normal)',
-    detailBadge: 'Passport Seva · MEA',
-    detailTitlePrefix: 'Passport — Passport Seva & RPO',
+    issuingOffice: 'Passport Seva / RPO Shimla',
+    feeLabel: 'Fee Status',
+    typicalFee: 'Variable; check Fee Calculator',
+    timeline: 'Check Passport Seva portal',
+    officialPortalUrl: OFFICIAL_PORTALS.passportSeva,
+    officialPortalLabel: 'Passport Seva (passportindia.gov.in)',
+    verificationStatus: 'Variable; check official portal',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
+    detailBadge: 'Ministry of External Affairs · Passport Seva',
+    detailTitlePrefix: 'Passport — Central Rules & RPO Shimla',
     detailDesc:
-      'Fresh or reissue passport guidance covering Passport Seva Kendra (PSK), Post Office PSK (POPSK), Non-ECR eligibility, and local Police Verification.',
+      'Central Government passport guidance supporting Fresh and Re-issue applications for Adult and Minor citizens under Normal and Tatkaal schemes. All 12 districts of Himachal Pradesh fall under RPO Shimla.',
     requirements: [
-      'Proof of Present Address (Aadhaar, Electricity Bill, or Bank Passbook with photo).',
-      'Proof of Date of Birth & Non-ECR eligibility (Class 10th Marksheet/Certificate).',
-      'In-person biometric appointment at PSK/POPSK followed by local Police verification.',
+      'Present Address proof and Date of Birth proof matching current official Passport Seva document lists.',
+      'Minor applicants require prescribed parent/guardian declarations/annexures and parent identity/passport details.',
+      'Re-issue applications require previous passport booklet (or police report/FIR and prescribed annexure if lost/damaged).',
+      'Fee varies by age, booklet pages (36 vs 60), Fresh vs Re-issue/Lost, and Normal vs Tatkaal — confirm via the official Fee Calculator.',
     ],
     questions: [
       {
         id: 'passport_type',
         title: 'Are you applying for a Fresh Passport or a Re-issue?',
-        helpText: 'Re-issue applies for expired passports, exhausted pages, or address/name updates.',
+        helpText: 'Re-issue applies for renewal, exhausted pages, lost/damaged booklet, or personal detail changes.',
         options: [
-          { id: 'fresh', label: 'Fresh Passport (First-time applicant)' },
-          { id: 'reissue', label: 'Re-issue / Renewal of Existing Passport' },
-        ],
-      },
-      {
-        id: 'scheme_speed',
-        title: 'Which processing speed do you need?',
-        helpText: 'Tatkaal costs ₹2,000 extra (total ₹3,500) and requires 3 specific identity proofs.',
-        options: [
-          { id: 'normal', label: 'Normal Scheme (₹1,500 · 15–30 days)' },
+          { id: 'fresh', label: 'Fresh Passport' },
           {
-            id: 'tatkaal',
-            label: 'Tatkaal Scheme (₹3,500 · 1–3 working days)',
+            id: 'reissue',
+            label: 'Re-issue of Existing Passport',
             conditional: {
-              id: 'tatkaal_docs',
-              title: 'Conditional Follow-up: Tatkaal 3-Document Rule',
-              description: 'Tatkaal requires any 3 valid documents from the MEA list (e.g., Aadhaar + PAN + Voter ID / Bank Passbook).',
+              id: 'prev_passport',
+              title: 'Conditional Follow-up: Previous Passport / Loss Report',
+              description: 'Re-issue requires your existing passport booklet (or police FIR/report if lost or stolen).',
               options: [
-                { id: 'three_ready', label: 'Yes, 3 documents with matching name ready' },
-                { id: 'switch_normal', label: 'Prefer Normal scheme if docs differ' },
+                { id: 'available', label: 'Previous passport / report available' },
+                { id: 'not_available', label: 'Not available yet' },
               ],
             },
           },
         ],
       },
       {
-        id: 'education_ecr',
-        title: 'Do you have a Class 10th (Matriculation) pass certificate?',
-        helpText: 'Determines whether your passport qualifies for Non-ECR (ECNR) status automatically.',
+        id: 'applicant_category',
+        title: 'Is the applicant an Adult or a Minor?',
+        helpText: 'Minor applications require guardian consent annexures and carry different validity rules.',
         options: [
-          { id: 'matric_pass', label: 'Yes, Class 10th or higher passed (Non-ECR)' },
-          { id: 'below_10th', label: 'No, below Class 10th (ECR category)' },
+          { id: 'adult', label: 'Adult (18 years and above)' },
+          { id: 'minor', label: 'Minor (Below 18 years)' },
         ],
       },
       {
-        id: 'address_stay',
-        title: 'Have you lived at your current address for over 1 year?',
-        helpText: 'Staying under 1 year at your current address requires declaring all previous addresses for police verification.',
+        id: 'scheme_speed',
+        title: 'Which application scheme do you plan to select?',
+        helpText: 'Tatkaal carries an additional surcharge and stricter verification document rules.',
         options: [
-          { id: 'over_1yr', label: 'Yes, 1+ year at current address' },
-          { id: 'under_1yr', label: 'No, moved within the past 12 months' },
+          { id: 'normal', label: 'Normal Scheme' },
+          {
+            id: 'tatkaal',
+            label: 'Tatkaal Scheme',
+            conditional: {
+              id: 'tatkaal_ready',
+              title: 'Conditional Follow-up: Tatkaal Verification Documents',
+              description: 'Tatkaal requires matching verification documents as listed on passportindia.gov.in.',
+              options: [
+                { id: 'ready', label: 'Prescribed Tatkaal documents available' },
+                { id: 'unsure', label: 'Need to verify eligible Tatkaal documents' },
+              ],
+            },
+          },
+        ],
+      },
+      {
+        id: 'docs_ready',
+        title: 'Are Present Address & Date of Birth proofs currently available?',
+        helpText: 'Do not enter passport or Aadhaar numbers; only confirm document readiness.',
+        options: [
+          { id: 'available', label: 'Available' },
+          { id: 'not_available', label: 'Not available yet' },
+        ],
+      },
+      {
+        id: 'education_ecr',
+        title: 'Do you have Class 10th pass or eligible Non-ECR qualification?',
+        helpText: 'Determines whether Non-ECR (ECNR) or ECR rules apply.',
+        options: [
+          { id: 'matric_pass', label: 'Yes, Class 10th pass or eligible Non-ECR category' },
+          { id: 'below_10th', label: 'No, below Class 10th (ECR category may apply)' },
         ],
       },
     ],
@@ -888,9 +1194,10 @@ export function generateRefCode(stateName: string, districtName: string, service
   const stateCode = region?.code ?? 'IN';
   const districts = getDistrictsForRegion(stateName);
   const dist = districts.find((d) => d.name === districtName);
-  const distCode = dist?.code ?? districtName.slice(0, 3).toUpperCase();
+  const distCode = dist?.code ?? (isRegionVerified(stateName) ? districtName.slice(0, 3).toUpperCase() : 'GEN');
   const svcCode = SERVICES[serviceId].code;
-  return `${stateCode}-${distCode}-${svcCode}-2026`;
+  const year = new Date().getFullYear();
+  return `${stateCode}-${distCode}-${svcCode}-${year}`;
 }
 
 export function buildPersonalizedChecklist(
@@ -898,669 +1205,1537 @@ export function buildPersonalizedChecklist(
   stateName: string,
   districtName: string,
   answers: Record<string, string>,
-  conditionalAnswers: Record<string, string>
+  conditionalAnswers: Record<string, string>,
+  documents?: CitizenDocument[]
 ): ChecklistItem[] {
-  const isHP = stateName === 'Himachal Pradesh';
+  const isHP = isRegionVerified(stateName);
+  const isSupported = isSupportedServiceState(stateName);
+  const stateRule = isSupported ? STATE_SERVICE_RULES[stateName as SupportedStateName] : undefined;
+  const locationLabel = isSupported ? `${districtName}, ${stateName}` : stateName;
+
+  const hasValidVaultDoc = (ids: string[]) =>
+    Boolean(documents?.some((d) => ids.includes(d.id) && d.status === 'Available' && !isDocumentExpired(d)));
+
   if (serviceId === 'income') {
-    const isScholarship = answers.purpose === 'scholarship' || !answers.purpose;
-    const isEws = answers.purpose === 'ews';
-    const isRural = answers.residence_type === 'rural';
-    return [
+    const purpose = answers.purpose || 'general';
+    const incomeSource = answers.income_source || 'salary';
+    const residenceAvailable =
+      answers.residence_proof === 'available' ||
+      hasValidVaultDoc(['doc-ration-card', 'doc-aadhaar', 'doc-utility-bill', 'doc-domicile', 'doc-rent-agreement']);
+    const affidavitAvailable =
+      answers.income_affidavit === 'available' || hasValidVaultDoc(['doc-income-affidavit']);
+    const identityAvailable = hasValidVaultDoc([
+      'doc-aadhaar',
+      'doc-voter-id',
+      'doc-existing-pan',
+      'doc-existing-passport',
+      'doc-existing-dl',
+    ]);
+    const isRural = (answers.residence_type || 'rural') === 'rural';
+
+    const items: ChecklistItem[] = [
       {
-        id: 'inc-1',
-        title: `Residence Proof (${stateName})`,
+        id: 'inc-residence',
+        title: `Residence Proof (${locationLabel})`,
         detail: isHP
-          ? `Bonafide Himachali certificate, Ration Card, or Electricity bill matching ${districtName} address.`
-          : `Domicile certificate, Ration Card, or latest Utility Bill matching ${districtName} address.`,
-        done: true,
+          ? `Valid residence proof in ${districtName} (e.g., Ration Card, Aadhaar Card, Voter ID, or Electricity/Water bill).`
+          : isSupported && stateRule
+            ? `Valid residence proof in ${districtName}, ${stateName} accepted on ${stateRule.portalName} (Ration Card, Aadhaar, Voter ID, or utility bill).`
+            : `${UNVERIFIED_CONFIRM_NOTE} Confirm accepted local residence documents for ${stateName}.`,
+        kind: 'required',
+        done: residenceAvailable,
       },
       {
-        id: 'inc-2',
-        title: isScholarship ? 'Aadhaar Card (Parent & Student)' : 'Applicant Aadhaar Card',
-        detail: isScholarship
-          ? 'Clear front/back scan; name spelling must match school/college records.'
-          : 'Clear front/back scan with active address and consistent spelling.',
-        done: true,
+        id: 'inc-affidavit',
+        title: 'Affidavit / Self-Declaration of Family Income from Known Sources',
+        detail:
+          stateName === 'Haryana'
+            ? 'States total annual family income from all known sources; Haryana Saral checks Parivar Pehchan Patra (PPP / Family ID) income data.'
+            : 'States total annual family income from all known sources. Confirm local Tehsil format if needed; unverified stamp-paper rules are not assumed.',
+        kind: 'required',
+        done: affidavitAvailable,
       },
       {
-        id: 'inc-3',
-        title: 'Passport-Size Photograph',
+        id: 'inc-identity',
+        title: 'Applicant Identity Proof & Recent Photograph',
+        detail: 'Official photo identity proof and passport-size photograph for portal upload (self-marked ready once held).',
+        kind: 'required',
+        done: identityAvailable,
+      },
+      {
+        id: 'inc-local-verify',
+        title:
+          stateName === 'Haryana'
+            ? 'PPP (Family ID) & Tehsil Revenue Verification'
+            : isHP
+              ? isRural
+                ? 'Patwari / Local Rural Revenue Verification'
+                : 'Patwari / Urban Municipal Ward Verification'
+              : isSupported && stateRule
+                ? `${stateRule.issuingAuthority} Verification`
+                : 'Local Revenue / Field Verification',
         detail: isHP
-          ? 'Recent color photograph on white background (2 copies for physical LMK filing).'
-          : 'Recent color photograph on white background for portal upload.',
-        done: true,
-      },
-      {
-        id: 'inc-4',
-        title: 'Affidavit Showing Family Income from Known Sources',
-        detail: isEws
-          ? 'Notarized ₹10 stamp paper declaration confirming family income under ₹8 lakh and land/flat asset limits.'
-          : 'Notarized ₹10 stamp paper declaration detailing salary, agriculture, or business income.',
-        done: false,
-      },
-      {
-        id: 'inc-5',
-        title: isRural
-          ? 'Patwari & Gram Panchayat Pradhan Verification Report'
-          : 'Patwari / Ward Councillor Verification Report',
-        detail: 'Signed local income verification obtained before final Tehsildar approval.',
+          ? `Application on himseva.hp.gov.in is routed for field report before Tehsildar / Naib Tehsildar approval in ${districtName}.`
+          : isSupported && stateRule
+            ? `Processed in ${districtName}, ${stateName} via ${stateRule.portalName} (${stateRule.issuingAuthority}).`
+            : UNVERIFIED_CONFIRM_NOTE,
+        kind: 'required',
         done: false,
       },
     ];
+
+    if (incomeSource === 'salary') {
+      items.push({
+        id: 'inc-src-salary',
+        title: 'Salary Slip / Employer Income Certificate',
+        detail: 'Conditional income proof where prescribed for salaried household members.',
+        kind: 'conditional',
+        done: hasValidVaultDoc(['doc-salary-slip', 'doc-itr']),
+      });
+    } else if (incomeSource === 'agriculture') {
+      items.push({
+        id: 'inc-src-agri',
+        title: 'Land / Revenue Record (where prescribed)',
+        detail: 'Conditional supporting record for agricultural or horticultural family income.',
+        kind: 'conditional',
+        done: hasValidVaultDoc(['doc-agri-record']),
+      });
+    } else if (incomeSource === 'business') {
+      items.push({
+        id: 'inc-src-biz',
+        title: 'Business / Self-Employment Income Statement',
+        detail: 'Conditional supporting accounts or ITR / income declaration if requested during inquiry.',
+        kind: 'conditional',
+        done: hasValidVaultDoc(['doc-itr']),
+      });
+    } else if (incomeSource === 'pension_other') {
+      items.push({
+        id: 'inc-src-pension',
+        title: 'Pension Statement / Other Income Proof',
+        detail: 'Conditional pension passbook or supporting income statement where applicable.',
+        kind: 'conditional',
+        done: false,
+      });
+    }
+
+    if (purpose === 'ews') {
+      items.push({
+        id: 'inc-ews-assets',
+        title: 'EWS Family Asset & Land Limit Verification',
+        detail: 'Conditional: EWS certificates require prescribed residential/agricultural asset verification beyond standard income.',
+        kind: 'conditional',
+        done: false,
+      });
+    } else if (purpose === 'scholarship') {
+      items.push({
+        id: 'inc-scholarship-bonafide',
+        title: 'Student / Institution Fee-Concession Reference (if requested)',
+        detail:
+          conditionalAnswers.scholarship_holder === 'student'
+            ? 'Conditional: Confirm institution format when issuing directly in the student name.'
+            : 'Conditional: Keep institution admission/scholarship circular handy if requested.',
+        kind: 'conditional',
+        done: false,
+      });
+    }
+
+    return items;
   }
 
   if (serviceId === 'caste') {
-    const isObc = answers.category_type === 'obc_ncl' || !answers.category_type;
-    return [
+    const category = answers.category_type || 'sc';
+    const supportingReady =
+      answers.supporting_evidence === 'available' ||
+      hasValidVaultDoc(['doc-community-record', 'doc-family-caste-cert']);
+    const residenceReady =
+      answers.residence_proof === 'available' ||
+      hasValidVaultDoc(['doc-domicile', 'doc-ration-card', 'doc-aadhaar', 'doc-utility-bill']);
+    const identityReady = hasValidVaultDoc(['doc-aadhaar', 'doc-voter-id', 'doc-class10-cert']);
+    const obcHasIncome =
+      conditionalAnswers.obc_income === 'has_income' ||
+      hasValidVaultDoc(['doc-existing-income-cert', 'doc-income-affidavit', 'doc-salary-slip', 'doc-itr']);
+    const isCentral = answers.usage_scope === 'central';
+
+    const items: ChecklistItem[] = [
       {
-        id: 'cst-1',
-        title: 'Applicant Identity & Residence Proof',
-        detail: `Aadhaar Card and Ration Card / ${isHP ? 'Bonafide Himachali' : 'Domicile'} proof for ${districtName}.`,
-        done: true,
+        id: 'cst-residence',
+        title: `Residence Proof (${locationLabel})`,
+        detail: isHP
+          ? `Permanent residence proof in ${districtName} (Aadhaar, Voter ID, Ration Card, or Bonafide Himachali certificate).`
+          : isSupported && stateRule
+            ? `Permanent residence continuity proof in ${districtName}, ${stateName} for ${stateRule.portalName}.`
+            : `${UNVERIFIED_CONFIRM_NOTE} Confirm permanent residence rules for ${stateName}.`,
+        kind: 'required',
+        done: residenceReady,
       },
       {
-        id: 'cst-2',
-        title: 'Paternal Lineage / Caste Continuity Proof',
+        id: 'cst-identity',
+        title: 'Applicant Identity Proof & Photograph',
+        detail: isSupported && stateRule
+          ? `Valid photo identity proof for ${stateRule.portalName} portal upload.`
+          : 'Valid photo identity proof for citizen portal upload.',
+        kind: 'required',
+        done: identityReady,
+      },
+      {
+        id: 'cst-supporting',
+        title:
+          category === 'sc'
+            ? 'SC Category Supporting Evidence (Community / Lineage / Parivar Register)'
+            : category === 'st'
+              ? 'ST Category Supporting Evidence (Community / Area / Lineage Proof)'
+              : 'OBC Community Supporting Evidence (Parivar Register / Community Proof)',
         detail:
-          answers.lineage_proof === 'father_cert'
-            ? "Copy of Father's or Sibling's valid Caste Certificate issued in the state."
-            : 'Jamabandi / Shajra Nasab / Parivar Register extract confirming paternal caste.',
-        done: true,
+          category === 'st'
+            ? 'Official ST community proof (plus notified-area residence evidence only where specifically applicable, e.g., Trans-Giri/Tribal sub-plan areas).'
+            : 'Relevant community, employer/Panchayat, school, or family lineage record supporting category verification.',
+        kind: 'required',
+        done: supportingReady,
       },
       {
-        id: 'cst-3',
-        title: isObc ? 'Current-Year Family Income Certificate (< ₹8 Lakh)' : 'Self-Declaration Affidavit of Caste',
-        detail: isObc
-          ? 'Mandatory for OBC Non-Creamy Layer status; must cover salary + agricultural + other income.'
-          : 'Signed affidavit affirming SC/ST status and permanent domicile.',
-        done: false,
-      },
-      {
-        id: 'cst-4',
-        title: 'Patwari & Panchayat / Municipal Verification Slip',
-        detail: `Local field verification signed by Patwari / Ward authority in ${districtName}.`,
+        id: 'cst-patwari',
+        title: isHP
+          ? 'Patwari / Revenue Inquiry Verification'
+          : stateName === 'Haryana'
+            ? 'PPP (Family ID) & Revenue Scrutiny'
+            : isSupported && stateRule
+              ? `${stateRule.issuingAuthority} Verification`
+              : 'Local Revenue / Community Verification',
+        detail: isHP
+          ? `Field verification completed by Patwari before Tehsildar / SDM approval in ${districtName}.`
+          : isSupported && stateRule
+            ? `${stateRule.casteRuleSummary} (${districtName}, ${stateName}).`
+            : UNVERIFIED_CONFIRM_NOTE,
+        kind: 'required',
         done: false,
       },
     ];
+
+    if (category === 'obc_ncl') {
+      items.push({
+        id: 'cst-obc-income',
+        title: 'Income Certificate / Non-Creamy Layer Proof (OBC)',
+        detail: 'Conditional for OBC Non-Creamy Layer: valid family income verification is required alongside residence and community proof.',
+        kind: 'conditional',
+        done: obcHasIncome,
+      });
+    }
+
+    if (isCentral) {
+      items.push({
+        id: 'cst-central-format',
+        title: 'Central Government Prescribed Certificate Format',
+        detail: 'Conditional: Select Central Government format option during portal submission if applying for Central jobs/admissions.',
+        kind: 'conditional',
+        done: false,
+      });
+    }
+
+    return items;
   }
 
   if (serviceId === 'pan') {
-    const isPaperless = answers.aadhaar_otp !== 'no_otp';
-    return [
+    const panType = answers.pan_type || 'fresh_pan';
+    const aadhaarReady =
+      answers.aadhaar_available === 'available' ||
+      hasValidVaultDoc(
+        panType === 'instant_epan'
+          ? ['doc-aadhaar']
+          : ['doc-aadhaar', 'doc-voter-id', 'doc-existing-passport', 'doc-existing-dl']
+      );
+    const dobReady =
+      answers.dob_proof === 'available' ||
+      hasValidVaultDoc(['doc-birth-cert', 'doc-class10-cert', 'doc-aadhaar', 'doc-existing-passport']);
+    const isMinor = answers.applicant_age === 'minor';
+
+    const items: ChecklistItem[] = [
       {
-        id: 'pan-1',
-        title: 'Aadhaar Card (with Active Mobile Number)',
-        detail: isPaperless
-          ? 'Used for instant OTP-based Aadhaar e-KYC on Protean / UTIITSL.'
-          : 'Required for identity, address, and date of birth verification.',
-        done: true,
+        id: 'pan-aadhaar',
+        title:
+          panType === 'instant_epan'
+            ? 'Aadhaar Card with Active Mobile OTP (Instant e-PAN Prerequisite)'
+            : 'Identity & Address Proof (Aadhaar or Prescribed ID)',
+        detail:
+          panType === 'instant_epan'
+            ? 'Required on incometax.gov.in for paperless Instant e-PAN OTP verification.'
+            : 'Name and address spelling must match application details cleanly.',
+        kind: 'required',
+        done: aadhaarReady,
       },
       {
-        id: 'pan-2',
-        title: 'Date of Birth Proof (Class 10th / Birth Certificate)',
-        detail: 'Must match Aadhaar name and birth date character-for-character.',
-        done: true,
+        id: 'pan-dob',
+        title: 'Date of Birth Proof (Birth Certificate / Matriculation / Prescribed Proof)',
+        detail: 'Do not enter actual ID numbers here; ensure original document is accessible for portal upload/e-KYC.',
+        kind: 'required',
+        done: dobReady,
       },
-      {
-        id: 'pan-3',
-        title: isPaperless ? 'Active UPI / Netbanking for ₹107 Fee' : '2 Passport Photos & Black-Ink Signature Scan',
-        detail: isPaperless
-          ? 'Digital payment receipt generates 15-digit Acknowledgment Number immediately.'
-          : '200 DPI color scan (photo) and black ink on white paper (signature) for scan-based upload.',
-        done: false,
-      },
-      ...(answers.pan_type === 'correction'
-        ? [
-            {
-              id: 'pan-4',
-              title: 'Existing PAN Card Copy & Supporting Change Proof',
-              detail:
-                conditionalAnswers.correction_proof === 'gazette_10th'
-                  ? 'Self-attested existing PAN copy + Class 10th Certificate or Gazette notification.'
-                  : 'Self-attested existing PAN copy + Aadhaar showing updated details.',
-              done: false,
-            },
-          ]
-        : []),
     ];
+
+    if (panType === 'correction') {
+      items.push({
+        id: 'pan-correction-proof',
+        title: 'Existing PAN Details & Supporting Correction Proof',
+        detail:
+          conditionalAnswers.correction_proof === 'supporting_doc'
+            ? 'Conditional: Documentary proof (Gazette / Birth / Class 10th) supporting requested change + copy of existing PAN if available.'
+            : 'Conditional: Copy of existing PAN if available + Aadhaar matching corrected details.',
+        kind: 'conditional',
+        done: hasValidVaultDoc(['doc-existing-pan']),
+      });
+    } else if (panType === 'reprint') {
+      items.push({
+        id: 'pan-reprint-ref',
+        title: 'Existing PAN Reference & Address Match Check',
+        detail: 'Conditional: Reprint applies only when no demographic changes are required and existing communication address matches.',
+        kind: 'conditional',
+        done: hasValidVaultDoc(['doc-existing-pan']),
+      });
+    }
+
+    if (panType !== 'instant_epan') {
+      items.push({
+        id: 'pan-photo-sign',
+        title: 'Passport Photographs, Signature Scan & Applicable Portal Fee',
+        detail: 'Required for Protean / UTIITSL scan-based or physical submission; Instant e-PAN is free for eligible users on incometax.gov.in.',
+        kind: 'conditional',
+        done: false,
+      });
+    }
+
+    if (isMinor) {
+      items.push({
+        id: 'pan-minor-kyc',
+        title: 'Representative Assessee (Parent / Guardian) KYC Documents',
+        detail: 'Conditional: Mandatory when the PAN applicant is under 18 years of age.',
+        kind: 'conditional',
+        done: false,
+      });
+    }
+
+    return items;
   }
 
   if (serviceId === 'dl') {
-    const isOver40 = answers.age_bracket === 'over_40';
-    return [
+    const stage = answers.dl_stage || 'learner';
+    const vehicle = answers.vehicle_class || 'mcwg_lmv';
+    const age = answers.age_bracket || 'age_18_39';
+    const kycReady =
+      answers.kyc_docs === 'available' ||
+      (hasValidVaultDoc(['doc-birth-cert', 'doc-class10-cert', 'doc-school-leaving', 'doc-existing-passport', 'doc-aadhaar']) &&
+        hasValidVaultDoc(['doc-aadhaar', 'doc-voter-id', 'doc-ration-card', 'doc-utility-bill', 'doc-rent-agreement', 'doc-existing-passport']));
+
+    const items: ChecklistItem[] = [
       {
-        id: 'dl-1',
-        title: 'Aadhaar Card (Age & Address Proof)',
-        detail: `Required for Sarathi Parivahan contactless e-KYC in ${stateName}.`,
-        done: true,
+        id: 'dl-age-addr',
+        title: 'Age & Present Address Proof',
+        detail: `Prescribed identity/age/address proof for Sarathi application in ${locationLabel}.`,
+        kind: 'required',
+        done: kycReady,
       },
       {
-        id: 'dl-2',
-        title: isOver40 ? 'Form 1A Medical Fitness Certificate' : 'Form 1 Self-Declaration of Physical Fitness',
-        detail: isOver40
-          ? 'Must be stamped and signed by a registered MBBS medical practitioner with photo.'
-          : 'Submitted digitally inside the Sarathi Parivahan application portal.',
-        done: true,
-      },
-      {
-        id: 'dl-3',
-        title: 'Passport Photo & Digital Signature Scan',
-        detail: 'JPEG under 20 KB for Sarathi upload (automatically pulled if using Aadhaar e-KYC).',
-        done: false,
-      },
-      {
-        id: 'dl-4',
-        title:
-          answers.dl_stage === 'll_to_dl'
-            ? 'Valid Learner Licence & Vehicle RC/Insurance for Track Test'
-            : 'Learner Licence Fee Receipt & Road-Sign Test Completion',
-        detail:
-          answers.dl_stage === 'll_to_dl'
-            ? 'Carry original Learner Licence (30+ days old) and road-worthy vehicle with "L" sticker to RTO.'
-            : 'Complete online LL road-safety tutorial and pass 15-question sign test.',
+        id: 'dl-form1',
+        title: 'Form 1 (Physical Fitness Self-Declaration)',
+        detail: 'Standard self-declaration completed during Sarathi Parivahan application.',
+        kind: 'required',
         done: false,
       },
     ];
+
+    if (age === 'age_40_plus' || vehicle === 'transport') {
+      items.push({
+        id: 'dl-form1a',
+        title: 'Form 1A Medical Certificate (Registered Medical Practitioner)',
+        detail: 'Conditional: Required when applicant is 40+ years or applying for a Transport/Commercial licence.',
+        kind: 'conditional',
+        done: false,
+      });
+    }
+
+    if (age === 'age_16_17' && vehicle === 'mcwog') {
+      items.push({
+        id: 'dl-parent-consent',
+        title: 'Written Consent from Parent / Guardian',
+        detail: 'Conditional: Mandatory for ages 16–17 applying for gearless two-wheeler (<=50cc).',
+        kind: 'conditional',
+        done: false,
+      });
+    }
+
+    if (stage === 'permanent') {
+      items.push({
+        id: 'dl-valid-ll',
+        title: 'Valid Learner Licence (Held 30+ Days, Within 6 Months)',
+        detail: 'Conditional: Mandatory prerequisite before Permanent DL driving skill test at RTO/RLA.',
+        kind: 'conditional',
+        done: conditionalAnswers.ll_status === 'valid_ll' || hasValidVaultDoc(['doc-existing-dl']),
+      });
+      items.push({
+        id: 'dl-vehicle-docs',
+        title: 'Road-Worthy Vehicle RC, Insurance & PUC for Driving Test',
+        detail: 'Conditional: Bring matching class vehicle to the RTO/RLA test track.',
+        kind: 'conditional',
+        done: false,
+      });
+    } else if (stage === 'renewal') {
+      items.push({
+        id: 'dl-old-dl',
+        title: 'Existing / Expired Driving Licence Details',
+        detail: 'Conditional: Required for Renewal service on Sarathi Parivahan.',
+        kind: 'conditional',
+        done: hasValidVaultDoc(['doc-existing-dl']),
+      });
+    } else if (stage === 'duplicate') {
+      items.push({
+        id: 'dl-dup-fir',
+        title: 'Lost/Damaged DL Affidavit & Police Report / FIR (if stolen/lost)',
+        detail: 'Conditional: Required when requesting a Duplicate Driving Licence on Sarathi.',
+        kind: 'conditional',
+        done: false,
+      });
+    } else {
+      items.push({
+        id: 'dl-ll-test',
+        title: 'Road Safety Tutorial & Learner Licence Sign Test',
+        detail: 'Conditional: Completed online or at RTO/RLA for Learner Licence issuance.',
+        kind: 'conditional',
+        done: false,
+      });
+    }
+
+    return items;
   }
 
   // Passport
-  const isTatkaal = answers.scheme_speed === 'tatkaal';
+  const pType = answers.passport_type || 'fresh';
+  const appCat = answers.applicant_category || 'adult';
+  const speed = answers.scheme_speed || 'normal';
+  const docsReady = answers.docs_ready === 'available';
+  const addressVaultReady = hasValidVaultDoc(['doc-aadhaar', 'doc-utility-bill', 'doc-voter-id', 'doc-ration-card', 'doc-rent-agreement']);
+  const dobVaultReady = hasValidVaultDoc(['doc-birth-cert', 'doc-class10-cert', 'doc-school-leaving', 'doc-aadhaar']);
   const isMatric = answers.education_ecr !== 'below_10th';
-  return [
+  const prevPassportReady = conditionalAnswers.prev_passport === 'available' || hasValidVaultDoc(['doc-existing-passport']);
+
+  const items: ChecklistItem[] = [
     {
-      id: 'psp-1',
-      title: 'Present Address Proof (Aadhaar / Electricity Bill / Bank Passbook)',
-      detail: `Must reflect current ${districtName}, ${stateName} address for Police Verification.`,
-      done: true,
+      id: 'psp-address',
+      title: `Present Address Proof (${locationLabel})`,
+      detail: 'Valid proof of current residential address per official Passport Seva document advisor.',
+      kind: 'required',
+      done: docsReady || addressVaultReady,
     },
     {
-      id: 'psp-2',
-      title: isMatric ? 'Class 10th Certificate (DOB + Non-ECR Proof)' : 'Birth Certificate / Municipal DOB Record',
+      id: 'psp-dob',
+      title: 'Date of Birth Proof',
+      detail: 'Accepted DOB proof per Passport Seva (Birth Certificate / Matriculation Certificate / prescribed ID).',
+      kind: 'required',
+      done: docsReady || dobVaultReady,
+    },
+    {
+      id: 'psp-ecr',
+      title: isMatric ? 'Class 10th / Non-ECR Qualification Proof' : 'ECR Category Acknowledgement',
       detail: isMatric
-        ? 'Serves simultaneously as Date of Birth proof and Non-ECR eligibility.'
-        : 'Required for Date of Birth; applicant falls under ECR category without Class 10th pass.',
-      done: true,
+        ? 'Conditional: Matriculation or higher eligible Non-ECR proof avoids ECR stamping.'
+        : 'Conditional: Without Class 10th or alternate Non-ECR eligibility, ECR rules apply.',
+      kind: 'conditional',
+      done: isMatric && hasValidVaultDoc(['doc-class10-cert']),
     },
     {
-      id: 'psp-3',
-      title: isTatkaal ? '3 Mandatory Tatkaal Identity Documents' : 'PSK Appointment Application Receipt (ARN)',
-      detail: isTatkaal
-        ? 'Carry Aadhaar + PAN + Voter ID / Photo Bank Passbook with identical name spelling.'
-        : 'Print or download ARN confirmation for PSK / POPSK biometric entry.',
+      id: 'psp-arn',
+      title: isHP
+        ? 'Passport Seva ARN Receipt & RPO Shimla PSK/POPSK Appointment'
+        : 'Passport Seva ARN Receipt & Regional PSK Appointment',
+      detail: 'Print or carry digital appointment confirmation to the biometric counter.',
+      kind: 'required',
       done: false,
     },
-    ...(answers.address_stay === 'under_1yr'
-      ? [
-          {
-            id: 'psp-4',
-            title: 'Previous 12-Month Residence Address Details',
-            detail: 'List full pin codes and stay dates for prior residences to avoid Police Verification hold.',
-            done: false,
-          },
-        ]
-      : []),
   ];
+
+  if (pType === 'reissue') {
+    items.push({
+      id: 'psp-old-booklet',
+      title: 'Previous Passport Booklet (or Police Report / FIR if Lost/Damaged)',
+      detail: 'Conditional: Mandatory for Passport Re-issue applications.',
+      kind: 'conditional',
+      done: prevPassportReady,
+    });
+  }
+
+  if (appCat === 'minor') {
+    items.push({
+      id: 'psp-minor-annexure',
+      title: 'Minor Consent Declaration (Annexure D) & Parents Passport/ID Copies',
+      detail: 'Conditional: Mandatory when applicant is below 18 years of age.',
+      kind: 'conditional',
+      done: false,
+    });
+  }
+
+  if (speed === 'tatkaal') {
+    items.push({
+      id: 'psp-tatkaal-docs',
+      title: 'Prescribed Tatkaal Verification Documents',
+      detail: 'Conditional: Confirm eligible Tatkaal identity documents directly on passportindia.gov.in before booking.',
+      kind: 'conditional',
+      done: conditionalAnswers.tatkaal_ready === 'ready',
+    });
+  }
+
+  return items;
 }
 
 export function buildWarnings(
   serviceId: ServiceId,
   stateName: string,
   districtName: string,
-  answers: Record<string, string>
+  answers: Record<string, string>,
+  conditionalAnswers: Record<string, string> = {}
 ): WarningItem[] {
-  const isHP = stateName === 'Himachal Pradesh';
+  const isHP = isRegionVerified(stateName);
+  const isSupported = isSupportedServiceState(stateName);
+  const stateRule = isSupported ? STATE_SERVICE_RULES[stateName as SupportedStateName] : undefined;
+  const warnings: WarningItem[] = [];
+
+  if (!isSupported && SERVICES[serviceId].category === 'state') {
+    warnings.push({
+      id: `w-unverified-${serviceId}`,
+      severity: 'high',
+      badgeText: 'Coverage Coming Soon',
+      title: `State Requirements Pending Verification for ${stateName}`,
+      description: `${COVERAGE_COMING_SOON_MESSAGE} State/district portal rules, fee schedules, and office procedures for ${stateName} have not yet been verified.`,
+      howToAvoid: UNVERIFIED_CONFIRM_NOTE,
+    });
+  }
+
   if (serviceId === 'income') {
-    return [
-      {
-        id: 'w-inc-1',
+    if (answers.residence_proof === 'not_available') {
+      warnings.push({
+        id: 'w-inc-res-missing',
         severity: 'high',
-        badgeText: 'High rejection risk',
-        title: 'Incomplete Income Affidavit Wording',
-        description: isHP
-          ? `Tehsildar offices in ${districtName} and across Himachal Pradesh routinely return applications if the affidavit omits agricultural or rental income, or only lists salary.`
-          : `Revenue offices in ${districtName} routinely return applications if the affidavit omits agricultural or secondary family income.`,
+        badgeText: 'Missing prerequisite',
+        title: 'Residence Proof Not Yet Available',
+        description: `Submitting an Income Certificate request in ${isSupported ? districtName : stateName} without valid district residence proof can cause application return during revenue scrutiny.`,
+        howToAvoid: 'Arrange Ration Card, Voter ID, Aadhaar, or utility bill showing current residence before filing.',
+      });
+    }
+
+    if (answers.income_affidavit === 'not_available') {
+      warnings.push({
+        id: 'w-inc-aff-missing',
+        severity: 'high',
+        badgeText: 'Missing prerequisite',
+        title: 'Family Income Affidavit / Self-Declaration Not Ready',
+        description:
+          'Revenue authorities require an affidavit/self-declaration stating annual family income from all known sources; omitting income sources may delay approval.',
         howToAvoid:
-          'Explicitly state total annual family income from all known sources (salary, pension, agriculture, business) even if zero for a category.',
-      },
-      {
-        id: 'w-inc-2',
+          'Prepare the self-declaration listing all active family income sources accurately and confirm any local format with the Tehsil or service centre.',
+      });
+    }
+
+    if (answers.purpose === 'ews') {
+      warnings.push({
+        id: 'w-inc-ews',
         severity: 'caution',
-        badgeText: 'Caution',
-        title: 'Name Spelling Mismatch Across Aadhaar & School Records',
+        badgeText: 'Conditional check',
+        title: 'EWS Eligibility Has Separate Asset Norms',
         description:
-          "Scholarship portals reject Income Certificates if the parent's or student's initials differ from the Aadhaar e-KYC record.",
-        howToAvoid: `Verify exact spelling on the ${isHP ? 'Lok Mitra Kendra' : 'citizen portal'} preview screen before final e-District submission.`,
-      },
-      {
-        id: 'w-inc-3',
-        severity: 'tip',
-        badgeText: 'Pro tip',
-        title: 'Keep Your Patwari Report Slip Safe',
-        description:
-          'Once your Ward Councillor or Patwari signs the verification slip, upload a clear 200 DPI scan so the Tehsil clerk can approve it without calling you back.',
-      },
-    ];
+          'Standard Income Certificates do not automatically verify EWS residential/agricultural land limits.',
+        howToAvoid: 'Confirm EWS-specific certificate requirements with your Tehsil office before applying.',
+      });
+    }
+
+    warnings.push({
+      id: 'w-inc-process',
+      severity: 'tip',
+      badgeText: 'Verification guidance',
+      title: 'Declare All Known Income Sources & Keep Local Verification Consistent',
+      description: stateRule
+        ? `${stateRule.portalName} (${districtName}): ${stateRule.incomeRuleSummary}`
+        : 'Confirm state-specific revenue inquiry steps with your local Tehsil/Revenue department.',
+      howToAvoid:
+        answers.income_source === 'salary'
+          ? 'Keep salary slips/employer certificate ready if requested during revenue verification.'
+          : 'Keep relevant supporting occupation or land records handy if requested during field verification.',
+    });
+
+    return warnings;
   }
 
   if (serviceId === 'caste') {
-    return [
-      {
-        id: 'w-cst-1',
+    const category = answers.category_type || 'sc';
+    const categoryLabel =
+      category === 'sc' ? 'Scheduled Caste (SC)' : category === 'st' ? 'Scheduled Tribe (ST)' : 'OBC';
+
+    if (answers.supporting_evidence === 'not_available') {
+      warnings.push({
+        id: 'w-cst-evidence-missing',
         severity: 'high',
-        badgeText: 'High rejection risk',
-        title: 'State Format Uploaded for Central Jobs/Admissions',
-        description:
-          'Central universities and UPSC/SSC reject state-language caste certificates that do not cite Central OBC/SC/ST lists.',
-        howToAvoid: 'Select the Central Government format option at the e-District counter if applying for Central schemes.',
-      },
-      {
-        id: 'w-cst-2',
+        badgeText: 'Missing supporting proof',
+        title: `${categoryLabel} Supporting Evidence Not Available`,
+        description: `Revenue and Tehsil verification for ${categoryLabel} in ${isSupported ? districtName : stateName} relies on supporting community, family, or Parivar Register records. Submitting without supporting evidence may delay verification or lead to return.`,
+        howToAvoid:
+          'Collect Parivar Register extract, community/employer/Panchayat record, or existing family caste record before uploading.',
+      });
+    }
+
+    if (answers.residence_proof === 'not_available') {
+      warnings.push({
+        id: 'w-cst-residence-missing',
+        severity: 'high',
+        badgeText: 'Missing prerequisite',
+        title: 'Residence Proof Not Yet Available',
+        description: 'Permanent domicile/residence verification is needed to establish district jurisdiction.',
+        howToAvoid: 'Keep valid district address proof ready before submitting.',
+      });
+    }
+
+    if (category === 'obc_ncl' && conditionalAnswers.obc_income === 'needs_income') {
+      warnings.push({
+        id: 'w-cst-obc-income',
         severity: 'caution',
-        badgeText: 'Caution',
-        title: 'Missing OBC Non-Creamy Layer Income Link',
+        badgeText: 'OBC requirement',
+        title: 'OBC Non-Creamy Layer Requires Income Verification',
         description:
-          'OBC (NCL) certificates are held at SDM review if the attached Income Certificate is older than the current financial year.',
-        howToAvoid: 'Attach a valid current-year family income proof under ₹8 lakh along with agricultural land details.',
-      },
-      {
-        id: 'w-cst-3',
-        severity: 'tip',
-        badgeText: 'Pro tip',
-        title: 'Attach Paternal Grandfather Jamabandi / Parivar Extract',
+          'For OBC Non-Creamy Layer certificates, family income verification is needed to assess creamy-layer status.',
+        howToAvoid: 'Obtain or attach a valid Income Certificate alongside your OBC application.',
+      });
+    }
+
+    if (answers.usage_scope === 'central') {
+      warnings.push({
+        id: 'w-cst-central-format',
+        severity: 'caution',
+        badgeText: 'Format check',
+        title: 'Check State vs Central Certificate Format',
         description:
-          'Including your paternal ancestor revenue entry speeds up Patwari verification by 4–6 working days.',
-      },
-    ];
+          'Central employment or admissions often specify Central format wording rather than state-only format.',
+        howToAvoid: 'Confirm the format option when submitting through your state citizen portal.',
+      });
+    }
+
+    warnings.push({
+      id: 'w-cst-tip',
+      severity: 'tip',
+      badgeText: 'Process note',
+      title: `${categoryLabel} Verification Sequence`,
+      description: stateRule
+        ? `${stateRule.portalName} (${districtName}): ${stateRule.casteRuleSummary}`
+        : UNVERIFIED_CONFIRM_NOTE,
+    });
+
+    return warnings;
   }
 
   if (serviceId === 'pan') {
-    return [
-      {
-        id: 'w-pan-1',
+    const panType = answers.pan_type || 'fresh_pan';
+    const hasExisting = conditionalAnswers.existing_pan_check === 'has_existing';
+
+    if ((panType === 'fresh_pan' || panType === 'instant_epan') && hasExisting) {
+      warnings.push({
+        id: 'w-pan-duplicate',
         severity: 'high',
-        badgeText: 'High rejection risk',
-        title: 'Aadhaar & Form 49A Name / DOB Mismatch',
+        badgeText: 'Duplicate PAN risk',
+        title: 'Already Have a PAN? Do Not Apply for a Fresh PAN',
         description:
-          'Even a single space or initial difference (e.g., "R. K. Sharma" vs "Rajesh Kumar Sharma") causes instant Protean/UTIITSL e-KYC failure.',
-        howToAvoid: 'Enter your name and date of birth on Form 49A strictly as printed on your Aadhaar Card.',
-      },
-      {
-        id: 'w-pan-2',
+          'Holding more than one PAN is prohibited under Section 272B of the Income Tax Act and can attract a statutory penalty. Instant e-PAN is also strictly for citizens without an existing PAN.',
+        howToAvoid:
+          'Switch your PAN service selection to "Correction / Update" (to change details) or "Reprint" (if your existing card was lost/damaged).',
+      });
+    }
+
+    if (panType === 'instant_epan' && (answers.aadhaar_available !== 'available' || answers.applicant_age === 'minor')) {
+      warnings.push({
+        id: 'w-pan-epan-elig',
         severity: 'caution',
-        badgeText: 'Caution',
-        title: 'Applying for a Duplicate PAN Instead of Correction',
+        badgeText: 'Eligibility check',
+        title: 'Instant e-PAN Eligibility Conditions',
         description:
-          'Holding two PAN numbers is illegal under Section 272B of the Income Tax Act and invites a ₹10,000 penalty.',
-        howToAvoid: 'If you lost your card or forgot your number, always choose PAN Reprint/Correction rather than a fresh Form 49A.',
-      },
-      {
-        id: 'w-pan-3',
-        severity: 'tip',
-        badgeText: 'Pro tip',
-        title: 'Use Aadhaar Paperless e-KYC for 48-Hour e-PAN',
-        description:
-          'If your Aadhaar mobile number is active, e-KYC skips physical courier mailing and delivers your digitally signed e-PAN via email.',
-      },
-    ];
+          'Instant e-PAN on incometax.gov.in requires an adult applicant with an active Aadhaar-linked mobile number for OTP.',
+        howToAvoid:
+          'If Aadhaar OTP is unavailable or the applicant is a minor, apply via Protean or UTIITSL instead.',
+      });
+    }
+
+    if (answers.dob_proof === 'not_available') {
+      warnings.push({
+        id: 'w-pan-dob-missing',
+        severity: 'caution',
+        badgeText: 'Missing document',
+        title: 'Date of Birth Proof Not Ready',
+        description: 'Name and Date of Birth discrepancies between proof documents and application can delay PAN issuance.',
+        howToAvoid: 'Verify exact character-by-character match across your DOB document and application form.',
+      });
+    }
+
+    warnings.push({
+      id: 'w-pan-fee-note',
+      severity: 'tip',
+      badgeText: 'Official portal tip',
+      title: 'Use Official Income Tax / Protean / UTIITSL Portals Only',
+      description:
+        'Instant e-PAN for eligible users is free on incometax.gov.in; Protean/UTIITSL fees vary across correction, reprint, and domestic vs foreign dispatch.',
+    });
+
+    return warnings;
   }
 
   if (serviceId === 'dl') {
-    return [
-      {
-        id: 'w-dl-1',
+    const stage = answers.dl_stage || 'learner';
+    const vehicle = answers.vehicle_class || 'mcwg_lmv';
+    const age = answers.age_bracket || 'age_18_39';
+
+    if (age === 'age_16_17' && vehicle !== 'mcwog') {
+      warnings.push({
+        id: 'w-dl-age-ineligible',
         severity: 'high',
-        badgeText: 'High rejection risk',
-        title: 'Missing Form 1A Medical Certificate (Age 40+)',
+        badgeText: 'Age eligibility issue',
+        title: 'Minimum Age Not Met for Selected Vehicle Category',
         description:
-          answers.age_bracket === 'over_40'
-            ? 'Because you are 40+, your Sarathi application will be put on hold without a doctor-signed Form 1A upload.'
-            : 'Applicants aged 40 or above face immediate RTO hold if Form 1A is omitted.',
-        howToAvoid: 'Download Form 1A from Sarathi, get it signed by an MBBS doctor, and upload a crisp scan before fee payment.',
-      },
-      {
-        id: 'w-dl-2',
+          vehicle === 'transport'
+            ? 'Transport/Commercial licences generally require a minimum age of 20 years.'
+            : 'Geared motorcycles and Light Motor Vehicles (LMV) require a minimum age of 18 years; ages 16–17 are restricted to gearless motorcycles up to 50cc with guardian consent.',
+        howToAvoid: 'Adjust vehicle class to gearless <=50cc (with guardian consent) or apply once eligible age is reached.',
+      });
+    }
+
+    if (stage === 'permanent' && conditionalAnswers.ll_status === 'no_or_expired_ll') {
+      warnings.push({
+        id: 'w-dl-ll-missing',
+        severity: 'high',
+        badgeText: 'Prerequisite missing',
+        title: 'Valid Learner Licence Required Before Permanent DL',
+        description:
+          'A Permanent DL cannot be issued without holding a valid Learner Licence for at least 30 days. Expired Learner Licences cannot be renewed and require a fresh LL application.',
+        howToAvoid: 'Apply for a Learner Licence on Sarathi Parivahan first and wait 30 days before scheduling the DL track test.',
+      });
+    }
+
+    if (age === 'age_40_plus' || vehicle === 'transport') {
+      warnings.push({
+        id: 'w-dl-form1a',
         severity: 'caution',
-        badgeText: 'Caution',
-        title: 'Booking Permanent DL Before 30 Days or After 180 Days',
+        badgeText: 'Medical requirement',
+        title: 'Form 1A Medical Certificate Required for Your Selection',
         description:
-          'Sarathi blocks DL test slot booking until 30 days after Learner Licence issue, and LL expires completely at 180 days.',
-        howToAvoid: 'Set a calendar reminder for Day 31 after your LL approval to book your District RTO driving track slot.',
-      },
-      {
-        id: 'w-dl-3',
-        severity: 'tip',
-        badgeText: 'Pro tip',
-        title: 'Practice Track Tests & Bring Original RC/Insurance',
-        description: `At ${districtName} RTO/RLA, inspectors check valid vehicle insurance, PUC, and L-plate before permitting the driving test.`,
-      },
-    ];
+          'While younger non-transport applicants only need Form 1 self-declaration, applicants aged 40+ or applying for transport categories must submit Form 1A signed by a registered medical practitioner.',
+        howToAvoid: 'Download Form 1A from Sarathi and get it certified before booking your slot.',
+      });
+    }
+
+    if (answers.kyc_docs === 'not_available') {
+      warnings.push({
+        id: 'w-dl-kyc-missing',
+        severity: 'caution',
+        badgeText: 'Missing document',
+        title: 'Age & Address Proofs Not Ready',
+        description: 'Sarathi applications cannot proceed cleanly without valid age and address documentation.',
+        howToAvoid: 'Prepare valid age/address documents before starting on sarathi.parivahan.gov.in.',
+      });
+    }
+
+    warnings.push({
+      id: 'w-dl-portal-note',
+      severity: 'tip',
+      badgeText: 'Official portal tip',
+      title: 'Check Exact Fees on Sarathi / State Transport Portal',
+      description: isHP
+        ? `Confirm ${districtName} RTO/RLA slot availability and exact LL/DL/Smart-Card fees on sarathi.parivahan.gov.in or himachal.nic.in/transport/.`
+        : 'Confirm state-specific Sarathi fee components and contactless e-KYC availability on sarathi.parivahan.gov.in.',
+    });
+
+    return warnings;
   }
 
   // Passport
-  return [
-    {
-      id: 'w-psp-1',
+  const pType = answers.passport_type || 'fresh';
+  const appCat = answers.applicant_category || 'adult';
+  const speed = answers.scheme_speed || 'normal';
+
+  if (pType === 'reissue' && conditionalAnswers.prev_passport === 'not_available') {
+    warnings.push({
+      id: 'w-psp-prev-missing',
       severity: 'high',
-      badgeText: 'High rejection risk',
-      title: 'Incomplete Previous Address History (< 1 Year Stay)',
+      badgeText: 'Re-issue requirement',
+      title: 'Previous Passport or Loss Police Report Missing',
       description:
-        'Omitting a temporary hostel or rented address from the past 12 months triggers an "Adverse" Police Verification report.',
-      howToAvoid: 'Declare every residential address from the past 1 year with accurate pin codes and month ranges.',
-    },
-    {
-      id: 'w-psp-2',
+        'Passport Re-issue requires your existing passport booklet (or an official police report/FIR and prescribed annexure if lost/damaged).',
+      howToAvoid: 'Locate your previous passport or complete the required police report before PSK visit.',
+    });
+  }
+
+  if (speed === 'tatkaal' && conditionalAnswers.tatkaal_ready === 'unsure') {
+    warnings.push({
+      id: 'w-psp-tatkaal',
       severity: 'caution',
-      badgeText: 'Caution',
-      title: 'Missing Class 10th Marksheet Causes ECR Stamp',
+      badgeText: 'Tatkaal check',
+      title: 'Verify Tatkaal Document Eligibility Before Fee Payment',
       description:
-        'Without Class 10th proof at the PSK counter, your passport defaults to ECR (Emigration Check Required) even if you hold a college degree.',
-      howToAvoid: 'Carry your original Matriculation certificate (or degree certificate) to the PSK/POPSK biometric counter.',
-    },
-    {
-      id: 'w-psp-3',
+        'Tatkaal applications require specific matching verification documents and are subject to RPO scrutiny.',
+      howToAvoid: 'Review the Passport Seva Document Advisor on passportindia.gov.in or switch to Normal scheme if unsure.',
+    });
+  }
+
+  if (answers.docs_ready === 'not_available') {
+    warnings.push({
+      id: 'w-psp-docs-missing',
+      severity: 'high',
+      badgeText: 'Missing document',
+      title: 'Address & Date of Birth Proofs Not Ready',
+      description: 'Original address and DOB proofs are checked at the PSK/POPSK biometric appointment.',
+      howToAvoid: 'Arrange originals and self-attested copies before booking your appointment.',
+    });
+  }
+
+  if (appCat === 'minor') {
+    warnings.push({
+      id: 'w-psp-minor',
+      severity: 'caution',
+      badgeText: 'Minor rules',
+      title: 'Minor Passport Requires Parent Consent Annexure',
+      description: 'Applications for minors require Annexure D / guardian declarations and parents’ ID/passport details.',
+      howToAvoid: 'Keep parents’ original ID/passports and signed declarations ready for the PSK appointment.',
+    });
+  }
+
+  if (answers.education_ecr === 'below_10th') {
+    warnings.push({
+      id: 'w-psp-ecr',
       severity: 'tip',
-      badgeText: 'Pro tip',
-      title: 'Verify Your PSK / POPSK Slot Timing Early',
+      badgeText: 'ECR check',
+      title: 'ECR vs Non-ECR Status Note',
       description:
-        'Arrive 15 minutes before your ARN batch time with original documents in a clear folder plus one self-attested photocopy set.',
-    },
-  ];
+        'Without Class 10th pass or another eligible Non-ECR criterion listed on Passport Seva, the passport is issued under ECR category.',
+    });
+  }
+
+  warnings.push({
+    id: 'w-psp-fee-calc',
+    severity: 'tip',
+    badgeText: 'Official fee check',
+    title: 'Confirm Current Fee via Official Passport Seva Fee Calculator',
+    description: isHP
+      ? `All 12 districts of Himachal Pradesh (including ${districtName}) fall under RPO Shimla. Confirm exact fee for ${appCat} ${pType} (${speed}) at passportindia.gov.in before paying.`
+      : `Confirm exact fee for ${appCat} ${pType} (${speed}) and your RPO/PSK jurisdiction at passportindia.gov.in.`,
+  });
+
+  return warnings;
 }
 
 export function buildRoadmapSteps(
   serviceId: ServiceId,
   stateName: string,
-  districtName: string
+  districtName: string,
+  answers: Record<string, string> = {},
+  conditionalAnswers: Record<string, string> = {}
 ): RoadmapStep[] {
+  const isHP = isRegionVerified(stateName);
+  const isSupported = isSupportedServiceState(stateName);
+  const stateRule = isSupported ? STATE_SERVICE_RULES[stateName as SupportedStateName] : undefined;
   const districts = getDistrictsForRegion(stateName);
-  const dist = districts.find((d) => d.name === districtName) || districts[0];
-  const region = INDIAN_REGIONS.find((r) => r.name === stateName) || INDIAN_REGIONS[8];
-  const isHP = stateName === 'Himachal Pradesh';
+  const dist = districts.find((d) => d.name === districtName);
 
   if (serviceId === 'income') {
+    if (!isSupported || !stateRule) {
+      return [
+        {
+          stepNumber: 1,
+          title: `Confirm State Revenue Requirements (${stateName})`,
+          dayBadge: 'Coverage Coming Soon',
+          badgeStyle: 'neutral',
+          circleStyle: 'success-tint',
+          description: `${COVERAGE_COMING_SOON_MESSAGE} ${UNVERIFIED_CONFIRM_NOTE}`,
+        },
+        {
+          stepNumber: 2,
+          title: 'Prepare Residence Proof & Family Income Declaration',
+          dayBadge: 'Preparation',
+          badgeStyle: 'primary',
+          circleStyle: 'primary',
+          description: 'Confirm accepted local residence proof, income affidavit format, and occupation evidence with your state Tehsil/Revenue portal.',
+        },
+        {
+          stepNumber: 3,
+          title: 'Submit Through Official State Portal / Service Centre',
+          dayBadge: 'Submission',
+          badgeStyle: 'neutral',
+          circleStyle: 'navy',
+          description: 'Submit the application through your official state revenue portal and retain the acknowledgment number.',
+        },
+        {
+          stepNumber: 4,
+          title: 'Revenue Field Inquiry & Certificate Download',
+          dayBadge: 'Check portal timeline',
+          badgeStyle: 'success',
+          circleStyle: 'navy',
+          description: 'Processing time varies by state and local inquiry; track status with your issuing authority.',
+        },
+      ];
+    }
+
     return [
       {
         stepNumber: 1,
-        title: 'Prepare Affidavit & Residence Proof',
-        dayBadge: 'Day 1',
+        title: 'Gather Residence Proof, Income Affidavit & Occupation Proof',
+        dayBadge: 'Preparation',
         badgeStyle: 'success',
         circleStyle: 'success-tint',
-        description: `Get your family income affidavit notarized at ${districtName} District Court or ${dist.tehsil} complex.`,
+        description: `Prepare district residence proof for ${districtName}, an affidavit/self-declaration stating family income from all known sources, and occupation proof (${answers.income_source || 'salary'}) where applicable.`,
       },
       {
         stepNumber: 2,
-        title: 'Patwari / Ward Councillor Verification',
-        dayBadge: 'Day 2–4',
+        title: `Submit Application on ${stateRule.portalName}`,
+        dayBadge: 'Online filing',
         badgeStyle: 'primary',
         circleStyle: 'primary',
-        description: 'Obtain local verification signature confirming household income from all known sources.',
+        description: `${stateRule.incomeRuleSummary} ${stateRule.feeNote}`,
+        officialUrl: stateRule.portalUrl,
+        officialLabel: `Open ${stateRule.portalName}`,
       },
       {
         stepNumber: 3,
-        title: isHP ? 'Submit via e-District HP or Lok Mitra Kendra' : `Submit via ${region.portal}`,
-        dayBadge: 'Day 5',
+        title: 'Local Revenue / Field Verification',
+        dayBadge: 'Field check',
         badgeStyle: 'neutral',
         circleStyle: 'navy',
-        description: isHP
-          ? `Upload scanned PDFs at ${region.portal} or your nearest Lok Mitra Kendra (₹30 fee) and save the acknowledgment ID.`
-          : `Upload scanned PDFs at ${region.portal} or nearest CSC centre and save your acknowledgment ID.`,
+        description: `Application routes to ${dist?.tehsil || stateRule.issuingAuthority} for residence and family income verification.`,
       },
       {
         stepNumber: 4,
-        title: 'Tehsildar Digital Signature & Download',
-        dayBadge: 'Day 7–15',
+        title: 'Tehsildar / SDM Approval & Digital Download',
+        dayBadge: 'Check portal status',
         badgeStyle: 'success',
         circleStyle: 'navy',
-        description: `Receive SMS alert once digitally signed by ${dist.tehsil}; download QR-verified certificate online.`,
+        description: `Once approved by ${dist?.tehsil || stateRule.issuingAuthority}, download the digitally signed certificate from ${stateRule.portalName}.`,
+        officialUrl: stateRule.portalUrl,
+        officialLabel: `Track on ${stateRule.portalName}`,
       },
     ];
   }
 
   if (serviceId === 'caste') {
+    const cat = answers.category_type === 'st' ? 'ST' : answers.category_type === 'obc_ncl' ? 'OBC' : 'SC';
+    if (!isSupported || !stateRule) {
+      return [
+        {
+          stepNumber: 1,
+          title: `Verify ${cat} Certificate Rules in ${stateName}`,
+          dayBadge: 'Coverage Coming Soon',
+          badgeStyle: 'neutral',
+          circleStyle: 'success-tint',
+          description: `${COVERAGE_COMING_SOON_MESSAGE} ${UNVERIFIED_CONFIRM_NOTE}`,
+        },
+        {
+          stepNumber: 2,
+          title: `Collect ${cat}-Specific Supporting Evidence`,
+          dayBadge: 'Preparation',
+          badgeStyle: 'primary',
+          circleStyle: 'primary',
+          description:
+            cat === 'OBC'
+              ? 'Gather residence proof, OBC community proof, and family income proof for Non-Creamy Layer verification.'
+              : `Gather residence proof and ${cat} community/lineage supporting proof.`,
+        },
+        {
+          stepNumber: 3,
+          title: 'Submit via Official State Portal / Revenue Office',
+          dayBadge: 'Submission',
+          badgeStyle: 'neutral',
+          circleStyle: 'navy',
+          description: 'Confirm State vs Central format and pay official state charges.',
+        },
+        {
+          stepNumber: 4,
+          title: 'Revenue Verification & Approval',
+          dayBadge: 'Check portal timeline',
+          badgeStyle: 'success',
+          circleStyle: 'navy',
+          description: 'Track application progress through your local Tehsildar / SDM office.',
+        },
+      ];
+    }
+
+    if (!isHP) {
+      return [
+        {
+          stepNumber: 1,
+          title: `Prepare ${cat} Residence & Supporting Evidence (${stateName})`,
+          dayBadge: 'Preparation',
+          badgeStyle: 'success',
+          circleStyle: 'success-tint',
+          description: stateRule.casteRuleSummary,
+        },
+        {
+          stepNumber: 2,
+          title: `Submit ${cat} Application on ${stateRule.portalName}`,
+          dayBadge: 'Online filing',
+          badgeStyle: 'primary',
+          circleStyle: 'primary',
+          description: `Apply under ${stateRule.issuingAuthority} specifying ${answers.usage_scope === 'central' ? 'Central' : 'State'} certificate format.`,
+          officialUrl: stateRule.portalUrl,
+          officialLabel: `Open ${stateRule.portalName}`,
+        },
+        {
+          stepNumber: 3,
+          title: 'Revenue / Community Scrutiny',
+          dayBadge: 'Field check',
+          badgeStyle: 'neutral',
+          circleStyle: 'navy',
+          description: `Local revenue verification in ${districtName} confirms residence continuity and ${cat} category records.`,
+        },
+        {
+          stepNumber: 4,
+          title: 'Authority Approval & Digital Download',
+          dayBadge: 'Check portal status',
+          badgeStyle: 'success',
+          circleStyle: 'navy',
+          description: `Download the digitally signed ${cat} certificate once approved via ${stateRule.portalName}.`,
+          officialUrl: stateRule.portalUrl,
+          officialLabel: `Track on ${stateRule.portalName}`,
+        },
+      ];
+    }
+
     return [
       {
         stepNumber: 1,
-        title: 'Gather Lineage & Income Records',
-        dayBadge: 'Day 1–2',
+        title: `Prepare ${cat} Residence & Supporting Evidence`,
+        dayBadge: 'Preparation',
         badgeStyle: 'success',
         circleStyle: 'success-tint',
-        description: 'Collect Jamabandi / Parivar Register and father/sibling caste proof (plus Income Certificate for OBC NCL).',
+        description:
+          cat === 'OBC'
+            ? 'Collect Himachal residence proof, OBC supporting community/lineage proof, and family Income Certificate for Non-Creamy Layer verification.'
+            : `Collect Himachal residence proof and ${cat} supporting community/lineage/Parivar Register proof (do not mix OBC income rules).`,
       },
       {
         stepNumber: 2,
-        title: 'Patwari & Panchayat / Ward Report',
-        dayBadge: 'Day 3–6',
+        title: `Submit ${cat} Application on HimSeva`,
+        dayBadge: 'Online filing',
         badgeStyle: 'primary',
         circleStyle: 'primary',
-        description: `Obtain field report from your Patwari and Gram Panchayat / Ward authority in ${districtName}.`,
+        description: `Apply under Revenue Department (${cat === 'OBC' ? 'OBC Certificate' : 'Caste SC/ST Certificate'}) on himseva.hp.gov.in specifying ${answers.usage_scope === 'central' ? 'Central' : 'State'} usage.`,
+        officialUrl: OFFICIAL_PORTALS.himseva,
+        officialLabel: 'Open HimSeva Portal',
       },
       {
         stepNumber: 3,
-        title: isHP ? 'Apply at e-District HP / Lok Mitra Kendra' : `Apply via ${region.portal}`,
-        dayBadge: 'Day 7',
+        title: 'Patwari & Local Revenue Scrutiny',
+        dayBadge: 'Field check',
         badgeStyle: 'neutral',
         circleStyle: 'navy',
-        description: `Submit online form on ${region.portal} specifying State or Central format and save receipt.`,
+        description: `Local Patwari in ${districtName} verifies residence and ${cat} category records.`,
       },
       {
         stepNumber: 4,
-        title: 'SDM / Tehsildar Approval & Download',
-        dayBadge: 'Day 10–21',
+        title: 'Tehsildar / SDM Digital Signature',
+        dayBadge: 'Check portal status',
         badgeStyle: 'success',
         circleStyle: 'navy',
-        description: `Once digitally signed by ${dist.tehsil}, download your QR-verified Caste Certificate.`,
+        description: `Download the digitally signed ${cat} certificate once approved by ${dist?.tehsil || 'Tehsildar / SDM'}.`,
+        officialUrl: OFFICIAL_PORTALS.himseva,
+        officialLabel: 'Track on HimSeva',
       },
     ];
   }
 
   if (serviceId === 'pan') {
+    const panType = answers.pan_type || 'fresh_pan';
+    if (panType === 'instant_epan') {
+      return [
+        {
+          stepNumber: 1,
+          title: 'Confirm No Existing PAN & Aadhaar OTP Readiness',
+          dayBadge: 'Pre-check',
+          badgeStyle: 'success',
+          circleStyle: 'success-tint',
+          description: 'Instant e-PAN is only for eligible individuals who do not hold an existing PAN and have Aadhaar-linked OTP active.',
+        },
+        {
+          stepNumber: 2,
+          title: 'Open Instant e-PAN on Income Tax Portal',
+          dayBadge: 'Free portal step',
+          badgeStyle: 'primary',
+          circleStyle: 'primary',
+          description: 'Visit incometax.gov.in -> Quick Links -> Instant e-PAN -> Get New e-PAN and complete Aadhaar e-KYC.',
+          officialUrl: OFFICIAL_PORTALS.incomeTax,
+          officialLabel: 'Open Income Tax Portal',
+        },
+        {
+          stepNumber: 3,
+          title: 'Validate Details & Submit Request',
+          dayBadge: 'No fee',
+          badgeStyle: 'neutral',
+          circleStyle: 'navy',
+          description: 'Verify fetched Aadhaar particulars and confirm acknowledgment number.',
+        },
+        {
+          stepNumber: 4,
+          title: 'Check Status & Download e-PAN PDF',
+          dayBadge: 'Check portal status',
+          badgeStyle: 'success',
+          circleStyle: 'navy',
+          description: 'Download digitally signed e-PAN from the Check Status / Download e-PAN section on incometax.gov.in.',
+          officialUrl: OFFICIAL_PORTALS.incomeTax,
+          officialLabel: 'Download on Income Tax Portal',
+        },
+      ];
+    }
+
     return [
       {
         stepNumber: 1,
-        title: 'Verify Aadhaar Spelling & Mobile OTP',
-        dayBadge: 'Day 1 (10 min)',
+        title:
+          panType === 'correction' || panType === 'reprint'
+            ? 'Verify Existing PAN Details & Supporting Documents'
+            : 'Confirm No Prior PAN Allotment & Match ID/DOB',
+        dayBadge: 'Pre-check',
         badgeStyle: 'success',
         circleStyle: 'success-tint',
-        description: 'Confirm your Aadhaar name, DOB, and active OTP mobile number match before opening Form 49A.',
+        description:
+          conditionalAnswers.existing_pan_check === 'has_existing'
+            ? 'Because a prior PAN exists, proceed via Correction or Reprint instead of Fresh PAN.'
+            : 'Confirm name, date of birth, and address spelling match across Aadhaar and supporting proofs.',
       },
       {
         stepNumber: 2,
-        title: 'Fill Form 49A on Protean or UTIITSL',
-        dayBadge: 'Day 1',
+        title:
+          panType === 'correction'
+            ? 'Submit PAN Change/Correction Request'
+            : panType === 'reprint'
+              ? 'Submit Reprint of PAN Card Request'
+              : 'Submit New PAN Application via Authorized Portal',
+        dayBadge: 'Authorized portal',
         badgeStyle: 'primary',
         circleStyle: 'primary',
-        description: 'Choose "Submit digitally through e-KYC & e-Sign (Paperless)" and pay ₹107 (or ₹72 for e-PAN only).',
+        description:
+          'Access authorized Protean / UTIITSL PAN services linked from the official Income Tax India portal and check applicable e-KYC or dispatch fees.',
+        officialUrl: OFFICIAL_PORTALS.incomeTax,
+        officialLabel: 'Visit Income Tax Portal',
       },
       {
         stepNumber: 3,
-        title: 'Download e-PAN via Email',
-        dayBadge: '48 Hours',
+        title: 'Complete e-KYC / Document Upload & Payment',
+        dayBadge: 'Save acknowledgment',
         badgeStyle: 'neutral',
         circleStyle: 'navy',
-        description: 'Password-protected e-PAN PDF arrives in your inbox (password is DDMMYYYY date of birth).',
+        description: 'Complete OTP e-Sign or upload scanned proofs and save the 15-digit acknowledgment number.',
       },
       {
         stepNumber: 4,
-        title: 'Physical PVC PAN Dispatch',
-        dayBadge: 'Day 10–15',
+        title: 'Track Status & Receive e-PAN / Physical Card',
+        dayBadge: 'Variable timeline',
         badgeStyle: 'success',
         circleStyle: 'navy',
-        description: `Speed Post delivers your physical PAN card to your ${districtName} Aadhaar address.`,
+        description: 'Track processing using your acknowledgment number; timeline depends on e-KYC vs physical verification.',
       },
     ];
   }
 
   if (serviceId === 'dl') {
+    const stage = answers.dl_stage || 'learner';
+    const rtoText = isHP && dist ? `${dist.rto}` : `your ${stateName} RTO/RLA`;
+
+    if (stage === 'permanent') {
+      return [
+        {
+          stepNumber: 1,
+          title: 'Confirm Valid Learner Licence (30+ Days Held)',
+          dayBadge: 'Prerequisite',
+          badgeStyle: 'success',
+          circleStyle: 'success-tint',
+          description: 'Ensure your LL was issued at least 30 days ago and has not exceeded its 6-month validity.',
+        },
+        {
+          stepNumber: 2,
+          title: 'Apply for Permanent DL & Pay Test/Issue Fees on Sarathi',
+          dayBadge: 'Online filing',
+          badgeStyle: 'primary',
+          circleStyle: 'primary',
+          description: `Select ${stateName} and ${rtoText} on sarathi.parivahan.gov.in; upload Form 1A only if age 40+ or transport category.`,
+          officialUrl: OFFICIAL_PORTALS.sarathi,
+          officialLabel: 'Open Sarathi Parivahan',
+        },
+        {
+          stepNumber: 3,
+          title: `Appear for Driving Skill Test (${rtoText})`,
+          dayBadge: 'Track slot',
+          badgeStyle: 'neutral',
+          circleStyle: 'navy',
+          description: 'Attend scheduled slot with original LL, booking receipt, and insured road-worthy vehicle.',
+        },
+        {
+          stepNumber: 4,
+          title: 'DL Approval & Smart Card Dispatch',
+          dayBadge: 'Check Sarathi status',
+          badgeStyle: 'success',
+          circleStyle: 'navy',
+          description: 'Track approval and dispatch via Sarathi / DigiLocker; check HP Transport links where needed.',
+          officialUrl: isHP ? OFFICIAL_PORTALS.hpTransport : OFFICIAL_PORTALS.sarathi,
+          officialLabel: isHP ? 'HP Transport Portal' : 'Sarathi Portal',
+        },
+      ];
+    }
+
+    if (stage === 'renewal' || stage === 'duplicate') {
+      return [
+        {
+          stepNumber: 1,
+          title: stage === 'renewal' ? 'Check DL Expiry & Medical Rule' : 'Arrange Lost/Damaged Affidavit / FIR',
+          dayBadge: 'Preparation',
+          badgeStyle: 'success',
+          circleStyle: 'success-tint',
+          description:
+            stage === 'renewal'
+              ? 'Verify grace period / late penalty rules and whether Form 1A applies (age 40+ or transport).'
+              : 'Prepare police report/FIR (if lost or stolen) or damaged card details.',
+        },
+        {
+          stepNumber: 2,
+          title: `Apply via "Services on DL" on Sarathi`,
+          dayBadge: 'Online filing',
+          badgeStyle: 'primary',
+          circleStyle: 'primary',
+          description: `Select ${stateName} and ${rtoText}, choose ${stage === 'renewal' ? 'Renewal of DL' : 'Issue of Duplicate DL'}, and check fee schedule.`,
+          officialUrl: OFFICIAL_PORTALS.sarathi,
+          officialLabel: 'Open Sarathi Parivahan',
+        },
+        {
+          stepNumber: 3,
+          title: 'Fee Payment & Document Verification',
+          dayBadge: 'Portal / RTO',
+          badgeStyle: 'neutral',
+          circleStyle: 'navy',
+          description: 'Complete online payment and visit RTO/RLA if contactless e-KYC does not exempt physical verification.',
+        },
+        {
+          stepNumber: 4,
+          title: 'Track Approval & Dispatch',
+          dayBadge: 'Check portal status',
+          badgeStyle: 'success',
+          circleStyle: 'navy',
+          description: 'Download virtual DL once approved or await smart-card dispatch.',
+        },
+      ];
+    }
+
+    // Learner Licence default
     return [
       {
         stepNumber: 1,
-        title: 'Apply for Learner Licence on Sarathi',
-        dayBadge: 'Day 1',
+        title: 'Verify Age Eligibility & Prepare Form 1 / Proofs',
+        dayBadge: 'Pre-check',
         badgeStyle: 'success',
         circleStyle: 'success-tint',
-        description: `Select ${stateName} & RTO ${dist.rto} on sarathi.parivahan.gov.in and complete Aadhaar e-KYC.`,
+        description: 'Confirm minimum age matches selected vehicle class and keep Age & Address proofs ready.',
       },
       {
         stepNumber: 2,
-        title: 'Pass Online Road-Sign LL Test',
-        dayBadge: 'Day 1–2',
+        title: 'Apply for Learner Licence on Sarathi Parivahan',
+        dayBadge: 'Online filing',
         badgeStyle: 'primary',
         circleStyle: 'primary',
-        description: 'Watch the mandatory safety tutorial and score 9/15 on the online Learner Licence quiz.',
+        description: `Select ${stateName} (${rtoText}) on sarathi.parivahan.gov.in and confirm exact LL fee on the portal.`,
+        officialUrl: OFFICIAL_PORTALS.sarathi,
+        officialLabel: 'Open Sarathi Parivahan',
       },
       {
         stepNumber: 3,
-        title: 'Complete 30-Day Practice Window',
-        dayBadge: 'Day 3–30',
+        title: 'Complete Safety Tutorial & Road-Sign LL Test',
+        dayBadge: 'LL Test',
         badgeStyle: 'neutral',
         circleStyle: 'navy',
-        description: 'Practice driving with an "L" sticker and a licensed supervisor while waiting for the mandatory 30-day period.',
+        description: 'Take the online contactless test (if eligible via Aadhaar) or attend the RTO/RLA test counter.',
       },
       {
         stepNumber: 4,
-        title: `RTO Driving Test (${dist.rto}) & DL Dispatch`,
-        dayBadge: 'Day 31–45',
+        title: 'Hold LL for 30+ Days Before Permanent DL',
+        dayBadge: 'Wait 30 days',
         badgeStyle: 'success',
         circleStyle: 'navy',
-        description: `Appear for the track skill test at ${districtName} RTO (${dist.rto}); smart-card DL arrives via post.`,
+        description: 'Learner Licence stays valid for 6 months; Permanent DL test can be booked after 30 days.',
+        officialUrl: isHP ? OFFICIAL_PORTALS.hpTransport : OFFICIAL_PORTALS.sarathi,
+        officialLabel: isHP ? 'HP Transport Dept' : 'Sarathi Status',
       },
     ];
   }
 
   // Passport
+  const pType = answers.passport_type === 'reissue' ? 'Re-issue' : 'Fresh';
+  const appCat = answers.applicant_category === 'minor' ? 'Minor' : 'Adult';
+  const speed = answers.scheme_speed === 'tatkaal' ? 'Tatkaal' : 'Normal';
+  const rpoOffice = isHP && dist ? dist.passportCenter : 'Regional Passport Office (check passportindia.gov.in)';
+
   return [
     {
       stepNumber: 1,
-      title: 'Register & Fill Form on Passport Seva',
-      dayBadge: 'Day 1',
+      title: `Confirm Documents & Calculate Fee (${pType} · ${appCat} · ${speed})`,
+      dayBadge: 'Pre-check',
       badgeStyle: 'success',
       circleStyle: 'success-tint',
-      description: `Create an ID on passportindia.gov.in, select ${dist.passportCenter}, and pay ₹1,500 (Normal) or ₹3,500 (Tatkaal).`,
+      description:
+        'Use the official Passport Seva Document Advisor and Fee Calculator on passportindia.gov.in to confirm current charges and exact documents.',
+      officialUrl: OFFICIAL_PORTALS.passportSeva,
+      officialLabel: 'Passport Seva Fee Calculator',
     },
     {
       stepNumber: 2,
-      title: `Biometric Visit at ${dist.passportCenter}`,
-      dayBadge: 'Day 3–7',
+      title: 'Register, Pay Fee & Book Appointment Online',
+      dayBadge: 'Online booking',
       badgeStyle: 'primary',
       circleStyle: 'primary',
-      description: 'Carry ARN slip and original documents for photo, fingerprints, and document scanning at Counters A/B/C.',
+      description: `Submit form on passportindia.gov.in and schedule a biometric slot at ${rpoOffice}.`,
+      officialUrl: OFFICIAL_PORTALS.passportSeva,
+      officialLabel: 'Open Passport Seva',
     },
     {
       stepNumber: 3,
-      title: 'Local Police Verification',
-      dayBadge: 'Day 8–18',
+      title: `Biometric & Document Verification (${isHP ? 'RPO Shimla Jurisdiction' : 'PSK/POPSK'})`,
+      dayBadge: 'PSK appointment',
       badgeStyle: 'neutral',
       circleStyle: 'navy',
-      description: `Your ${districtName} local police station verifies residence and identity records (keep original ID ready).`,
+      description: isHP
+        ? `Attend PSK Shimla or jurisdictional POPSK for ${districtName} with ARN slip and original documents.`
+        : 'Attend your scheduled PSK/POPSK appointment with ARN slip and original documents.',
     },
     {
       stepNumber: 4,
-      title: 'Passport Printing & Speed Post Delivery',
-      dayBadge: 'Day 15–30',
+      title: 'Police Verification & Passport Dispatch',
+      dayBadge: 'Variable timeline',
       badgeStyle: 'success',
       circleStyle: 'navy',
-      description: `Issued under ${region.rpo}; delivered via India Post directly to the applicant.`,
+      description:
+        'Processing depends on police verification and Normal/Tatkaal clearance; track real-time file status on Passport Seva.',
+      officialUrl: OFFICIAL_PORTALS.passportSeva,
+      officialLabel: 'Track Passport Status',
     },
   ];
 }
 
-export function getServiceMetadataForLocation(serviceId: ServiceId, stateName: string, districtName: string) {
+export function getServiceMetadataForLocation(
+  serviceId: ServiceId,
+  stateName: string,
+  districtName: string,
+  answers: Record<string, string> = {},
+  _conditionalAnswers: Record<string, string> = {}
+): ServiceLocationMetadata {
   const svc = SERVICES[serviceId];
   const region = INDIAN_REGIONS.find((r) => r.name === stateName) || INDIAN_REGIONS[8];
+  const isHP = isRegionVerified(stateName);
+  const isSupported = isSupportedServiceState(stateName);
+  const stateRule = isSupported ? STATE_SERVICE_RULES[stateName as SupportedStateName] : undefined;
   const districts = getDistrictsForRegion(stateName);
-  const dist = districts.find((d) => d.name === districtName) || districts[0];
-  const isHP = stateName === 'Himachal Pradesh';
+  const dist = districts.find((d) => d.name === districtName);
 
-  let auth = svc.issuingOffice;
-  let fee = svc.typicalFee;
-  let portalOffice = `${region.portal} / ${dist.tehsil}`;
+  if (serviceId === 'income' || serviceId === 'caste') {
+    if (!isSupported || !stateRule) {
+      return {
+        auth: `${stateName} Revenue Dept (Coverage Coming Soon)`,
+        fee: UNVERIFIED_CONFIRM_NOTE,
+        feeStatus: 'Not verified',
+        feeBreakdown: 'State-specific revenue and CSC service charges vary by state.',
+        serviceCentreNote: 'Optional kiosk/CSC facilitation charges are separate from government fees.',
+        portalOffice: `${stateName} State Portal (Coverage Coming Soon)`,
+        timeline: UNVERIFIED_CONFIRM_NOTE,
+        timelineStatus: 'Not verified',
+        timelineNote: COVERAGE_COMING_SOON_MESSAGE,
+        rpo: region.rpo,
+        rto: 'Not verified',
+        tehsil: 'Confirm local Tehsil / Revenue office',
+        portal: region.portal,
+        officialPortalUrl: '',
+        officialPortalLabel: 'Coverage Coming Soon',
+        isStateVerified: false,
+        isStateSupported: false,
+        coverageLabel: 'Coverage Coming Soon',
+        verificationStatus: 'Not verified',
+        verificationNote: COVERAGE_COMING_SOON_MESSAGE,
+        lastVerifiedDate: LAST_VERIFIED_DATE,
+      };
+    }
 
-  if (serviceId === 'income') {
-    auth = isHP ? 'Tehsildar / e-District HP' : `Tehsildar / ${stateName} e-District`;
-    fee = isHP ? '₹15 – ₹50 (LMK)' : '₹15 – ₹50 (Govt/CSC)';
-    portalOffice = `${region.portal} / ${dist.tehsil}`;
-  } else if (serviceId === 'caste') {
-    auth = isHP ? 'SDM / Tehsildar (e-District)' : `SDM / Tehsildar (${stateName})`;
-    fee = isHP ? '₹15 – ₹50 (LMK)' : '₹15 – ₹50';
-    portalOffice = `${region.portal} / ${dist.tehsil}`;
-  } else if (serviceId === 'pan') {
-    auth = 'Income Tax Dept / Protean';
-    fee = '₹107 (India)';
-    portalOffice = 'onlineservices.nsdl.com / UTIITSL';
-  } else if (serviceId === 'dl') {
-    auth = `District RTO (${dist.rto})`;
-    fee = '₹200 (LL) · ₹500–₹700 (DL)';
-    portalOffice = `sarathi.parivahan.gov.in / RTO ${dist.rto}`;
-  } else if (serviceId === 'passport') {
-    auth = `MEA · ${dist.passportCenter}`;
-    fee = '₹1,500 (36 pages)';
-    portalOffice = `passportindia.gov.in / ${dist.passportCenter}`;
+    return {
+      auth: dist ? dist.tehsil : stateRule.issuingAuthority,
+      fee: 'Dynamic — check official portal',
+      feeStatus: 'Variable; check official portal',
+      feeBreakdown: stateRule.feeNote,
+      serviceCentreNote: isHP
+        ? 'Applying directly on HimSeva avoids optional LMK kiosk service charges.'
+        : `Verify optional facilitation / Sewa Kendra charges separately on ${stateRule.portalName}.`,
+      portalOffice: `${stateRule.portalName} · ${districtName}`,
+      timeline: 'Dynamic — depends on field inquiry',
+      timelineStatus: 'Variable; check official portal',
+      timelineNote: stateRule.timelineNote,
+      rpo: dist?.passportCenter || region.rpo,
+      rto: dist?.rto || `${stateName} Transport`,
+      tehsil: dist?.tehsil || stateRule.issuingAuthority,
+      portal: region.portal,
+      officialPortalUrl: stateRule.portalUrl,
+      officialPortalLabel: stateRule.portalName,
+      isStateVerified: isHP,
+      isStateSupported: true,
+      coverageLabel: 'Verified',
+      verificationStatus: 'Officially verified',
+      verificationNote: `Verified guidance for ${districtName}, ${stateName} via ${stateRule.portalName}.`,
+      lastVerifiedDate: LAST_VERIFIED_DATE,
+    };
   }
 
+  if (serviceId === 'pan') {
+    const isInstant = answers.pan_type === 'instant_epan';
+    return {
+      auth: isInstant ? 'Income Tax Department (Instant e-PAN)' : 'Income Tax Dept / Protean / UTIITSL',
+      fee: isInstant ? 'Free (Eligible Instant e-PAN)' : 'Variable; check official portal',
+      feeStatus: isInstant ? 'Officially verified' : 'Variable; check official portal',
+      feeBreakdown: isInstant
+        ? 'Instant e-PAN on incometax.gov.in has zero government fee for eligible Aadhaar-OTP applicants without an existing PAN.'
+        : 'Protean/UTIITSL fees vary by New PAN vs Correction vs standalone Reprint and Indian vs foreign dispatch; check portal before paying.',
+      serviceCentreNote: 'Optional third-party facilitation or CSC centre charges are separate from official portal fees.',
+      portalOffice: 'incometax.gov.in (Protean / UTIITSL)',
+      timeline: 'Variable; check official portal',
+      timelineStatus: 'Variable; check official portal',
+      timelineNote: 'Do not assume fixed hours; processing depends on e-KYC vs physical verification.',
+      rpo: isHP && dist ? dist.passportCenter : region.rpo,
+      rto: isHP && dist ? dist.rto : 'Not applicable',
+      tehsil: isHP && dist ? dist.tehsil : 'Not applicable',
+      portal: 'incometax.gov.in',
+      officialPortalUrl: OFFICIAL_PORTALS.incomeTax,
+      officialPortalLabel: 'Income Tax Portal (incometax.gov.in)',
+      isStateVerified: isHP,
+      isStateSupported: true,
+      coverageLabel: 'Verified',
+      verificationStatus: 'Officially verified',
+      verificationNote: 'Central Government PAN rules apply across India.',
+      lastVerifiedDate: LAST_VERIFIED_DATE,
+    };
+  }
+
+  if (serviceId === 'dl') {
+    const rtoLabel = dist ? dist.rto : `District RTO (${stateName})`;
+    return {
+      auth: rtoLabel,
+      fee: 'Variable; check official portal',
+      feeStatus: 'Variable; check official portal',
+      feeBreakdown: 'Sarathi fees depend on vehicle class, LL vs Permanent DL vs Renewal vs Duplicate, smart-card fees, and any applicable late penalties.',
+      serviceCentreNote: 'Pay official fees directly on sarathi.parivahan.gov.in; CSC/kiosk charges apply only if assisted.',
+      portalOffice: `sarathi.parivahan.gov.in · ${rtoLabel}`,
+      timeline: 'LL valid 6 months · DL test after 30 days',
+      timelineStatus: 'Officially verified',
+      timelineNote: 'Permanent DL eligibility opens 30 days after Learner Licence issuance; appointment wait varies by RTO/RLA.',
+      rpo: dist ? dist.passportCenter : region.rpo,
+      rto: rtoLabel,
+      tehsil: dist ? dist.tehsil : 'Not verified',
+      portal: 'sarathi.parivahan.gov.in',
+      officialPortalUrl: OFFICIAL_PORTALS.sarathi,
+      officialPortalLabel: 'Sarathi Parivahan (sarathi.parivahan.gov.in)',
+      secondaryPortalUrl: isHP ? OFFICIAL_PORTALS.hpTransport : stateRule?.portalUrl,
+      secondaryPortalLabel: isHP
+        ? 'HP Transport Dept (himachal.nic.in/transport)'
+        : stateRule
+          ? stateRule.portalName
+          : undefined,
+      isStateVerified: isHP,
+      isStateSupported: isSupported,
+      coverageLabel: isSupported ? 'Verified' : 'Dynamic',
+      verificationStatus: isSupported ? 'Officially verified' : 'Variable; check official portal',
+      verificationNote: isSupported
+        ? `Mapped to ${rtoLabel} under ${stateName} Transport & Sarathi Parivahan.`
+        : 'Central Sarathi rules apply; state-specific RTO fees/contactless rules should be confirmed on Sarathi.',
+      lastVerifiedDate: LAST_VERIFIED_DATE,
+    };
+  }
+
+  // Passport
+  const pCenter = dist ? dist.passportCenter : 'Regional Passport Office (check passportindia.gov.in)';
   return {
-    auth,
-    fee,
-    portalOffice,
-    timeline: svc.timeline,
-    rpo: dist.passportCenter,
-    rto: dist.rto,
-    tehsil: dist.tehsil,
-    portal: region.portal,
+    auth: isHP ? `MEA · ${pCenter}` : 'Ministry of External Affairs · Passport Seva',
+    fee: 'Variable; check Fee Calculator',
+    feeStatus: 'Variable; check official portal',
+    feeBreakdown:
+      'Passport fees depend on Adult vs Minor, Fresh vs Re-issue/Lost/Damaged, 36 vs 60 pages, and Normal vs Tatkaal. Check official Fee Calculator on passportindia.gov.in.',
+    serviceCentreNote: 'Official application fees are paid online on passportindia.gov.in; POPSK/CSC facilitation fees are separate if used.',
+    portalOffice: `passportindia.gov.in · ${pCenter}`,
+    timeline: 'Variable; check official portal',
+    timelineStatus: 'Variable; check official portal',
+    timelineNote: 'Appointment availability and police verification timing vary by PSK/POPSK and police jurisdiction.',
+    rpo: pCenter,
+    rto: dist ? dist.rto : 'Not applicable',
+    tehsil: dist ? dist.tehsil : 'Not applicable',
+    portal: 'passportindia.gov.in',
+    officialPortalUrl: OFFICIAL_PORTALS.passportSeva,
+    officialPortalLabel: 'Passport Seva (passportindia.gov.in)',
+    isStateVerified: isHP,
+    isStateSupported: true,
+    coverageLabel: 'Verified',
+    verificationStatus: svc.verificationStatus,
+    verificationNote: isHP
+      ? `All 12 Himachal Pradesh districts are served under RPO Shimla (${pCenter}).`
+      : 'Central Passport Seva rules apply nationwide; verify your RPO jurisdiction on passportindia.gov.in.',
+    lastVerifiedDate: LAST_VERIFIED_DATE,
   };
 }
 
 export const INITIAL_SAVED_APPLICATIONS: SavedApplication[] = [
   {
-    id: 'app-hp-shm-inc',
+    id: 'app-hp-shm-inc-demo',
     refCode: 'HP-SHM-INC-2026',
     serviceId: 'income',
     stateName: 'Himachal Pradesh',
     districtName: 'Shimla',
     status: 'ready',
-    currentQuestionIndex: 3,
+    currentQuestionIndex: 4,
     answers: {
-      applicant_status: 'student',
-      purpose: 'scholarship',
+      purpose: 'general',
+      income_source: 'salary',
+      residence_proof: 'available',
+      income_affidavit: 'available',
       residence_type: 'urban',
-      income_source: 'salaried_agri',
     },
-    conditionalAnswers: {
-      scholarship_holder: 'parent',
-    },
+    conditionalAnswers: {},
     checklist: buildPersonalizedChecklist(
       'income',
       'Himachal Pradesh',
       'Shimla',
       {
-        applicant_status: 'student',
-        purpose: 'scholarship',
+        purpose: 'general',
+        income_source: 'salary',
+        residence_proof: 'available',
+        income_affidavit: 'available',
         residence_type: 'urban',
-        income_source: 'salaried_agri',
       },
-      { scholarship_holder: 'parent' }
+      {}
     ),
-    updatedAt: '2026-12-01',
+    completedRoadmapSteps: [],
+    createdAt: '2026-12-01',
+    updatedAt: '2026-12-02',
   },
   {
-    id: 'app-hp-kng-dl',
-    refCode: 'HP-KNG-DL-2026',
-    serviceId: 'dl',
+    id: 'app-hp-kng-cst-demo',
+    refCode: 'HP-KNG-CST-2026',
+    serviceId: 'caste',
     stateName: 'Himachal Pradesh',
     districtName: 'Kangra',
     status: 'draft',
-    currentQuestionIndex: 1,
+    currentQuestionIndex: 2,
     answers: {
-      dl_stage: 'fresh_ll',
-      vehicle_class: 'mcwg_lmv',
+      category_type: 'sc',
+      usage_scope: 'state',
+      supporting_evidence: 'not_available',
+      residence_proof: 'available',
     },
     conditionalAnswers: {},
     checklist: buildPersonalizedChecklist(
-      'dl',
+      'caste',
       'Himachal Pradesh',
       'Kangra',
-      { dl_stage: 'fresh_ll', vehicle_class: 'mcwg_lmv' },
+      {
+        category_type: 'sc',
+        usage_scope: 'state',
+        supporting_evidence: 'not_available',
+        residence_proof: 'available',
+      },
       {}
     ),
-    updatedAt: '2026-11-28',
+    completedRoadmapSteps: [],
+    createdAt: '2026-12-01',
+    updatedAt: '2026-12-02',
   },
 ];

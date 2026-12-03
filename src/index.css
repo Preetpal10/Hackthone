@@ -6,8 +6,8 @@
   --color-on-primary: #FFFFFF;
   --color-light-blue: #F4F7FF;
   --color-success: #159B72;
-  --color-warning: #E9A23B;
-  --color-error: #DC4C4C;
+  --color-warning: #D97706;
+  --color-error: #DC2626;
   --color-grey: #667085;
   --color-orange-dot: #F97316;
 
@@ -16,17 +16,17 @@
   --color-light-surface-tint: #F4F7FF;
   --color-light-surface-container: #F8FAFC;
   --color-light-surface-container-low: #F1F5F9;
-  --color-light-on-surface-variant: #667085;
+  --color-light-on-surface-variant: #475467;
   --color-light-outline: #D0D5DD;
   --color-light-outline-variant: #EAECF0;
-  --color-light-primary-container: #EFF0FF;
-  --color-light-on-primary-container: #00277E;
+  --color-light-primary-container: #EEF2FF;
+  --color-light-on-primary-container: #1D4ED8;
   --color-light-success-container: #ECFDF5;
-  --color-light-on-success-container: #00513A;
-  --color-light-warning-container: #FFEEDD;
-  --color-light-on-warning-container: #643F00;
-  --color-light-error-container: #FFEDEB;
-  --color-light-on-error-container: #8E101B;
+  --color-light-on-success-container: #065F46;
+  --color-light-warning-container: #FEF3C7;
+  --color-light-on-warning-container: #92400E;
+  --color-light-error-container: #FEE2E2;
+  --color-light-on-error-container: #991B1B;
 
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-headline: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
@@ -42,9 +42,95 @@
   }
 
   body {
-    background-color: #FFFFFF;
+    background-color: #F8FAFC;
     color: #101828;
     font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #2454D6;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .sp-card {
+    background-color: #FFFFFF;
+    border: 1px solid #EAECF0;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  }
+
+  .sp-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 8px;
+    background-color: #2454D6;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 0.625rem 1.25rem;
+    text-align: center;
+    max-width: 100%;
+    transition: background-color 150ms ease, opacity 150ms ease;
+    cursor: pointer;
+  }
+
+  .sp-btn-primary:hover {
+    background-color: #1E46B8;
+  }
+
+  .sp-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 8px;
+    border: 1px solid #D0D5DD;
+    background-color: #FFFFFF;
+    color: #101828;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 0.625rem 1.125rem;
+    text-align: center;
+    max-width: 100%;
+    transition: background-color 150ms ease, border-color 150ms ease;
+    cursor: pointer;
+  }
+
+  .sp-btn-secondary:hover {
+    background-color: #F8FAFC;
+    border-color: #98A2B3;
+  }
+
+  .sp-btn-soft {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 8px;
+    border: 1px solid rgba(36, 84, 214, 0.28);
+    background-color: #F4F7FF;
+    color: #2454D6;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 0.625rem 1.125rem;
+    text-align: center;
+    max-width: 100%;
+    transition: background-color 150ms ease;
+    cursor: pointer;
+  }
+
+  .sp-btn-soft:hover {
+    background-color: #EEF2FF;
   }
 }
 

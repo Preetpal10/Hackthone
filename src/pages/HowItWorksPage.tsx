@@ -1,76 +1,114 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useSevaPath } from '../context/SevaPathContext';
 
+const STEPS = [
+  {
+    num: '01',
+    title: 'Create Your Profile',
+    description: 'Enter your basic personal details, residential state/district, and occupation once per citizen account.',
+  },
+  {
+    num: '02',
+    title: 'Select Your Service',
+    description: 'Choose from Income Certificate, Caste Certificate, PAN Card, Driving Licence, or Passport.',
+  },
+  {
+    num: '03',
+    title: 'Answer Relevant Questions',
+    description: 'Complete conditional questions tailored to your age, category, and state/central rules.',
+  },
+  {
+    num: '04',
+    title: 'Check Your Documents',
+    description: 'Mark document availability in My Documents and run the Early Mistake Finder before applying.',
+  },
+  {
+    num: '05',
+    title: 'Apply with Confidence',
+    description: 'Follow your personalized checklist and roadmap directly to the official government portal.',
+  },
+];
+
 export function HowItWorksPage() {
-  const { startNewApplication } = useSevaPath();
+  const { navigate } = useSevaPath();
 
   return (
-    <main className="flex-1 bg-light-surface-container/50 py-12">
-      <div className="mx-auto max-w-[960px] px-6">
-        <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-primary">
-          ABOUT SEVAPATH
-        </span>
-        <h1 className="font-display text-[28px] leading-[34px] md:text-[44px] md:leading-[50px] tracking-[-0.9px] font-bold text-navy mt-1 mb-4">
-          Clarity before you apply
-        </h1>
-        <p className="font-body text-[16px] leading-[26px] text-grey max-w-prose mb-10">
-          SevaPath is an India-wide Citizen Service Pathfinder built to eliminate wasted trips to Tehsil offices, Lok
-          Mitra Kendras, RTOs, and Passport Seva Kendras.
-        </p>
+    <main className="flex-1 py-12">
+      <div className="mx-auto max-w-[1000px] px-6 flex flex-col gap-10">
+        <header>
+          <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-primary">
+            HOW IT WORKS
+          </span>
+          <h1 className="font-headline text-[30px] leading-[38px] md:text-[40px] md:leading-[48px] tracking-[-0.6px] font-bold text-navy mt-1 mb-3">
+            Clarity Before You Apply
+          </h1>
+          <p className="font-body text-[16px] leading-[26px] text-grey max-w-2xl">
+            SevaPath helps citizens prepare accurate applications and catch missing proofs or inconsistencies before
+            visiting Tehsil offices, Lok Mitra Kendras, RTOs, or Passport Seva Kendras.
+          </p>
+        </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-          <article className="rounded-lg border border-light-outline-variant bg-light-surface p-6">
-            <h2 className="font-title text-[18px] font-semibold text-navy mb-2">India-Wide + Regional Depth</h2>
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <article className="sp-card p-6">
+            <h2 className="font-title text-[18px] font-semibold text-navy mb-2">
+              India-Wide Coverage &amp; Verified Demo State
+            </h2>
             <p className="font-body text-[14px] leading-[22px] text-grey">
-              Supports all 28 States and 8 Union Territories, with complete 12-district demonstration data for Himachal
-              Pradesh.
+              All 28 States and 8 Union Territories are listed in the selector, with verified 12-district demonstration
+              rules in Himachal Pradesh plus Punjab, Haryana, and Delhi workflows. Unmapped states display an explicit
+              Coverage Coming Soon notice.
             </p>
           </article>
-          <article className="rounded-lg border border-light-outline-variant bg-light-surface p-6">
-            <h2 className="font-title text-[18px] font-semibold text-navy mb-2">Privacy-First Architecture</h2>
+
+          <article className="sp-card p-6">
+            <h2 className="font-title text-[18px] font-semibold text-navy mb-2">
+              Privacy-First Browser Workspaces
+            </h2>
             <p className="font-body text-[14px] leading-[22px] text-grey">
-              No login, no Aadhaar upload, and no server storage. Your questionnaire answers and checklist progress stay
-              strictly in your browser.
+              All profiles, document readiness statuses, and saved applications stay in your browser. SevaPath never
+              collects Aadhaar numbers, PAN numbers, Passport numbers, or persistent file uploads.
             </p>
           </article>
-        </div>
+        </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-10">
-          <div className="rounded-lg border border-light-outline-variant bg-light-surface p-5">
-            <span className="font-mono text-[13px] font-medium text-primary">01 · Location</span>
-            <h3 className="font-title text-[15px] font-semibold text-navy mt-1">State &amp; District</h3>
-            <p className="font-body text-[13px] text-grey mt-1">Maps e-District portals, RTOs, and Passport offices.</p>
+        <section>
+          <h2 className="font-title text-[20px] font-semibold text-navy mb-4">5-Step Preparation Process</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            {STEPS.map((step) => (
+              <div key={step.num} className="sp-card p-5 flex flex-col gap-2">
+                <span className="font-mono text-[12px] font-semibold text-primary">STEP {step.num}</span>
+                <h3 className="font-title text-[15px] font-semibold text-navy">{step.title}</h3>
+                <p className="font-body text-[13px] leading-[20px] text-grey">{step.description}</p>
+              </div>
+            ))}
           </div>
-          <div className="rounded-lg border border-light-outline-variant bg-light-surface p-5">
-            <span className="font-mono text-[13px] font-medium text-primary">02 · Eligibility</span>
-            <h3 className="font-title text-[15px] font-semibold text-navy mt-1">Smart Questions</h3>
-            <p className="font-body text-[13px] text-grey mt-1">Conditional branches tailor your required documents.</p>
-          </div>
-          <div className="rounded-lg border border-light-outline-variant bg-light-surface p-5">
-            <span className="font-mono text-[13px] font-medium text-primary">03 · Readiness</span>
-            <h3 className="font-title text-[15px] font-semibold text-navy mt-1">Warning Alerts</h3>
-            <p className="font-body text-[13px] text-grey mt-1">Catch spelling mismatches and affidavit traps early.</p>
-          </div>
-          <div className="rounded-lg border border-light-outline-variant bg-light-surface p-5">
-            <span className="font-mono text-[13px] font-medium text-primary">04 · Roadmap</span>
-            <h3 className="font-title text-[15px] font-semibold text-navy mt-1">Print Summary</h3>
-            <p className="font-body text-[13px] text-grey mt-1">Carry a crisp A4 action sheet to your appointment.</p>
-          </div>
-        </div>
+        </section>
 
-        <div className="rounded-xl border border-primary/25 bg-light-surface-tint p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <section className="sp-card p-6 bg-light-surface-container/60 flex items-start gap-3">
+          <ShieldCheck className="h-5 w-5 text-success shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="font-body text-[13px] leading-[20px] text-navy">
+            SEVAPATH provides application guidance. Final eligibility, document acceptance and approval are determined by
+            the relevant government authority.
+          </p>
+        </section>
+
+        <div className="sp-card p-7 bg-light-surface-tint/60 border-primary/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-title text-[18px] font-semibold text-navy">Ready to find your service path?</h2>
-            <p className="font-body text-[14px] text-grey mt-1">Start by selecting your State or Union Territory.</p>
+            <h2 className="font-title text-[18px] font-semibold text-navy">Ready to get started?</h2>
+            <p className="font-body text-[14px] text-grey mt-0.5 flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
+              <span>Select a government service or set up your citizen profile first.</span>
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={() => startNewApplication()}
-            className="inline-flex items-center gap-2 rounded bg-primary px-5 py-3 font-label text-[14px] font-semibold text-on-primary shadow-sm hover:opacity-95 shrink-0 whitespace-nowrap cursor-pointer"
-          >
-            <span>Find my service</span>
-            <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
-          </button>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <button type="button" onClick={() => navigate('profile')} className="sp-btn-secondary">
+              <span>My Profile</span>
+            </button>
+            <button type="button" onClick={() => navigate('explore')} className="sp-btn-primary">
+              <span>Find My Service</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
     </main>
