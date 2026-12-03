@@ -6,6 +6,7 @@ import {
   CreditCard,
   Globe,
   MapPin,
+  Sparkles,
   Wallet,
 } from 'lucide-react';
 import { useSevaPath } from '../context/SevaPathContext';
@@ -123,9 +124,19 @@ export function ExploreServicesPage() {
             </button>
           </div>
 
-          <span className="font-body text-[13px] text-grey tabular-nums">
-            Showing {visibleServices.length} services
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => navigate('ai-assistant')}
+              className="sp-btn-soft px-3.5 py-2 text-[12px]"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Need help choosing? Ask AI Citizen Advisor</span>
+            </button>
+            <span className="font-body text-[13px] text-grey tabular-nums">
+              Showing {visibleServices.length} services
+            </span>
+          </div>
         </div>
 
         {/* Service Cards Grid: 3+2 Desktop, 2 Tablet, 1 Mobile */}

@@ -58,6 +58,21 @@ export function IssueCard({ finding, onAction }: IssueCardProps) {
           ? 'Confirmation Needed'
           : 'Passed Check';
 
+  const priority =
+    finding.priorityLevel ||
+    (isCritical ? 'CRITICAL' : isMissing || isPossible ? 'HIGH' : isConfirm ? 'MEDIUM' : 'CLEAR');
+
+  const priorityClass =
+    priority === 'CRITICAL'
+      ? 'bg-error text-white'
+      : priority === 'HIGH'
+        ? 'bg-light-error-container text-light-on-error-container'
+        : priority === 'MEDIUM'
+          ? 'bg-light-warning-container text-light-on-warning-container'
+          : priority === 'LOW'
+            ? 'bg-light-primary-container text-primary'
+            : 'bg-light-success-container text-light-on-success-container';
+
   return (
     <article className={`sp-card border ${borderClass} p-5`}>
       <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
@@ -83,9 +98,14 @@ export function IssueCard({ finding, onAction }: IssueCardProps) {
           </div>
         </div>
 
-        <span className={`rounded-md px-2.5 py-1 font-label text-[11px] font-semibold shrink-0 ${badgeClass}`}>
-          {bucketLabel}
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide ${priorityClass}`}>
+            {priority}
+          </span>
+          <span className={`rounded-md px-2.5 py-1 font-label text-[11px] font-semibold ${badgeClass}`}>
+            {bucketLabel}
+          </span>
+        </div>
       </div>
 
       <dl className="flex flex-col gap-2.5 text-[13px] leading-[20px]">

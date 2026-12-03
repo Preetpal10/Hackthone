@@ -1,57 +1,103 @@
-import { AiAssistantStatus } from '../../types';
+import {
+  AiAssistantStatus,
+  AiCitizenAdvisorRequest,
+  AiCitizenAdvisorResponse,
+  AiEarlyWarningRequest,
+  AiEarlyWarningResponse,
+} from '../../types';
 
 /**
- * Future AI integration feature flag.
- * Must remain false while running in deterministic rule-based mode without backend AI keys.
+ * Client-side raw document OCR remains disabled by default until explicit user upload consent.
+ * Server-side AI Citizen Advisor & AI Early Warning run securely via /api/ai/* using MY_GEMINI_API_KEY.
  */
 export const ENABLE_AI_DOCUMENT_ASSISTANT = false;
 
-export function getAiAssistantStatus(): AiAssistantStatus {
-  if (!ENABLE_AI_DOCUMENT_ASSISTANT) {
-    return {
-      enabled: false,
-      modeLabel: 'Coming Soon · Rule-Based Engine Active',
-      headline: 'AI Document Assistant – Coming Soon',
-      capabilities: [
-        {
-          title: 'Document OCR Reading',
-          description:
-            'Automatic extraction of citizen name, date of birth, and residential address directly from uploaded document previews.',
-        },
-        {
-          title: 'Automated Profile vs Document Comparison',
-          description:
-            'Semantic cross-checking of Citizen Profile fields against multiple government proofs before portal submission.',
-        },
-        {
-          title: 'Smart Name-Variation Detection',
-          description:
-            'Regional spelling, middle-name, and initial pattern analysis across Indian names and certificates.',
-        },
-        {
-          title: 'Guided Document Explanation',
-          description:
-            'Plain-language summary of why a specific Tehsil, RTO, or Passport Seva document is required for your category.',
-        },
-        {
-          title: 'Multilingual Guidance (English / Hindi / Punjabi)',
-          description:
-            'Localized checklist explanations and rejection prevention tips aligned with your Preferred Language.',
-        },
-      ],
-      privacyRules: [
-        'Explicit citizen consent is required before reading any temporary uploaded preview.',
-        'No raw identity documents, Aadhaar/PAN/Passport numbers, or uploaded files are stored permanently in LocalStorage or sent to AI APIs while disabled.',
-        'The deterministic SevaPath Early Mistake Finder remains 100% functional without any AI calls.',
-      ],
-    };
-  }
+export class AiApiError extends Error {
+  readonly code?: string;
+  readonly status: number;
 
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'AiApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export async function checkAiServerHealth(): Promise<{ status: string; aiConfigured: boolean }> {
+  const res = await fetch('/api/health');
+  if (!res.ok) {
+    throw new AiApiError('Unable to check AI service status.', res.status);
+  }
+  return (await res.json()) as { status: string; aiConfigured: boolean };
+}
+
+export async function askAiCitizenAdvisor(
+  payload: AiCitizenAdvisorRequest
+): Promise<AiCitizenAdvisorResponse> {
+  const res = await fetch('/api/ai/advisor', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+  if (!res.ok) {
+    throw new AiApiError(
+      data.error || 'AI Citizen Advisor could not complete your request.',
+      res.status,
+      data.code
+    );
+  }
+  return data as unknown as AiCitizenAdvisorResponse;
+}
+
+export async function fetchAiEarlyWarningAnalysis(
+  payload: AiEarlyWarningRequest
+): Promise<AiEarlyWarningResponse> {
+  const res = await fetch('/api/ai/early-warning', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+  if (!res.ok) {
+    throw new AiApiError(
+      data.error || 'AI Early Warning verification could not complete your request.',
+      res.status,
+      data.code
+    );
+  }
+  return data as unknown as AiEarlyWarningResponse;
+}
+
+export function getAiAssistantStatus(): AiAssistantStatus {
   return {
     enabled: true,
-    modeLabel: 'AI Assistant Enabled',
-    headline: 'AI Document Assistant',
-    capabilities: [],
-    privacyRules: [],
+    modeLabel: 'Server-Side Gemini AI Active · Grounded Knowledge Base',
+    headline: 'SEVAPATH AI Citizen Advisor & Early Warning',
+    capabilities: [
+      {
+        title: 'AI Citizen Advisor',
+        description:
+          'Understands your citizen problem, selects the right service, summarizes eligibility and required documents, and links directly to SEVAPATH workflows.',
+      },
+      {
+        title: 'AI Early Warning Verification',
+        description:
+          'Synthesizes missing documents, potential mismatches, expired proofs, and conditional rules against verified requirements.',
+      },
+      {
+        title: 'Shared Verified Knowledge Base',
+        description:
+          'Every AI response is strictly grounded in SEVAPATH’s verified state and central government requirements without inventing unverified claims.',
+      },
+    ],
+    privacyRules: [
+      'API keys stay strictly on the server and are never exposed in the browser.',
+      'Aadhaar, PAN, and Passport numbers are automatically blocked from AI prompts.',
+      'AI provides preparation guidance only — official portals and authorities make final decisions.',
+    ],
   };
 }

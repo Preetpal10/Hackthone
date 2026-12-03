@@ -68,7 +68,8 @@ SEVAPATH currently supports detailed workflows for **five core Indian citizen se
 - **Explore Services & Service Details (`#/explore`, `#/service`):** Estimated readiness scores per service, issuing authority details, separated government fee vs facilitation charge transparency, and verified official portal links.
 - **Smart Questionnaire & Answer Review (`#/questionnaire`, `#/review`):** Dynamic questions auto-filled from Profile and Document Vault data, conditional follow-up panels, *"Save & Resume Later"* drafts, and answer review with `Attention needed` badges.
 - **My Documents Vault (`#/documents`):** Categorized readiness tracker (`Identity`, `Address`, `Date of Birth`, `Income`, `Caste`, `Other`) supporting status tracking, expiry checks, optional consistency metadata, and consent-gated in-memory file previews (never saved to `localStorage`).
-- **Early Mistake Finder (`#/mistake-finder`):** Pre-submission audit checking missing mandatory proofs, expired documents, profile-vs-document spelling/PIN variations, age/prerequisite rules, and confirmation items, with `Check Path Again` re-evaluation support.
+- **Early Mistake Finder & AI Early Warning (`#/mistake-finder`):** Pre-submission audit checking missing mandatory proofs, expired documents, profile-vs-document spelling/PIN variations (`"Potential mismatch detected"`), age/prerequisite rules, and prioritized `CRITICAL`/`HIGH`/`MEDIUM`/`LOW`/`CLEAR` warnings backed by `/api/ai/early-warning` and instant `Recheck Application`.
+- **AI Citizen Advisor (`#/ai-assistant`, `#/ai-advisor`):** Server-side Gemini AI advisor (`/api/ai/advisor`) grounded strictly in SEVAPATH's Shared Government Requirements Knowledge Base (`src/data/knowledgeBase.ts`), recommending eligible services, required/conditional documents, official portal links, and direct **`Open Service in SEVAPATH`** transitions.
 - **Results, Checklist, Warnings, Roadmap & Print Sheet (`#/results`, `#/checklist`, `#/warnings`, `#/roadmap`, `#/print`):** Synced document checklist filters, 5-section categorized Warning Centre, interactive step-by-step Application Roadmap, and print-formatted A4 Citizen Summary Sheet.
 
 ---
@@ -78,7 +79,8 @@ SEVAPATH currently supports detailed workflows for **five core Indian citizen se
 | Layer | Technology | Notes |
 |---|---|---|
 | **Frontend Framework** | React `19.0.1` + TypeScript (`~7.0.2` in workspace) | Functional components, custom React Context + URL hash routing |
-| **Build Tooling** | Vite `8.3.0` + `@vitejs/plugin-react` | Fast local dev server on port `3000` & production bundling to `dist/` |
+| **Backend & AI Integration** | Node.js + Express (`server.ts`) + `@google/genai` (`^3.7.0`) | Serves Vite middleware in dev (`tsx server.ts`) and `/api/ai/*` endpoints (`gemini-4-hydrogen`) using server-side `MY_GEMINI_API_KEY` |
+| **Build Tooling** | Vite `8.3.0` + `@vitejs/plugin-react` | Dev server on port `3000` & production bundling to `dist/` |
 | **Styling System** | Tailwind CSS `4.3.3` (`@tailwindcss/vite`) | Custom `@theme` civic palette tokens, utility cards/buttons, `@media print` A4 rules |
 | **Icons** | `lucide-react` `0.546.0` | Crisp UI iconography across navigation, forms, and status cards |
 | **State & Persistence** | Browser `localStorage` (`sevapath_workspace_v3`) | Multi-account isolated citizen workspaces without external database dependency |
@@ -151,7 +153,7 @@ Static HTML visual blueprints from Stitch for the 14 core screens are included d
    npm install
    ```
    > **Note:** The repository includes `bun.lock`. If `npm install` reports an `ERESOLVE` conflict between `vite@8.4.1` (`peerOptional esbuild`) and `esbuild@^0.25.0`, run `npm install --legacy-peer-deps` (or `bun install`).
-3. *(Optional)* Review `.env.example`. No live API keys are required to run SEVAPATH—the deterministic rules engine runs 100% offline in the browser, and the AI Document Assistant feature flag (`ENABLE_AI_DOCUMENT_ASSISTANT`) is disabled (`false`). Never commit `.env` files containing real secrets.
+3. Configure `MY_GEMINI_API_KEY` in Settings > Secrets (or local `.env`, never committed) to enable live server-side Gemini calls for **AI Citizen Advisor** (`/api/ai/advisor`) and **AI Early Warning** (`/api/ai/early-warning`). Without a key, deterministic Early Mistake Finder checks, checklists, roadmaps, and Knowledge Base lookups continue to work, while AI panels display a clear unconfigured status notice.
 
 ---
 
@@ -202,12 +204,17 @@ sevapath/
 ├── .vscode/                     # VS Code Chrome/Edge launch tasks & settings
 ├── index.html                   # App HTML entry point, fonts & inline SVG favicon
 ├── metadata.json                # Applet metadata & capability declarations
-├── package.json                 # Dependencies & npm scripts (dev, build, lint, preview)
+├── package.json                 # Dependencies & npm scripts (dev, start, build, lint, preview)
+├── server.ts                    # Express server + Vite middleware + /api/ai/* routes
+├── server/
+│   └── geminiService.ts         # Server-side @google/genai integration grounded in knowledgeBase
 ├── vite.config.ts               # Vite + React + Tailwind v4 + asset copy config
 ├── tsconfig.json                # TypeScript compiler configuration
 ├── README.md                    # Main repository overview & setup guide
 ├── design/                      # 14 original Stitch HTML mockups + prompt.txt
 ├── docs/                        # Organized project audits, test reports & data sources
+│   ├── AI_CITIZEN_ADVISOR_REPORT.md
+│   ├── AI_EARLY_WARNING_REPORT.md
 │   ├── PROJECT_AUDIT.md
 │   ├── PROJECT_FUNCTIONALITY_AUDIT.md
 │   ├── PAGE_NAVIGATION_AUDIT.md
@@ -229,17 +236,18 @@ sevapath/
     │   └── SevaPathContext.tsx  # Multi-account store, localStorage persistence & actions
     ├── data/
     │   ├── demoAccountsData.ts  # 3 fictional demo accounts & vault template
+    │   ├── knowledgeBase.ts     # Shared Government Requirements Knowledge Base
     │   ├── sevapathData.ts      # Service definitions, checklists, warnings & roadmaps
     │   └── stateRulesData.ts    # District lists & state rules (HP, Punjab, Haryana, Delhi)
     ├── services/
     │   ├── authService.ts       # Browser-local prototype digest & registration validation
     │   ├── documentService.ts   # Document expiry, summaries & metadata sanitization
-    │   ├── mistakeFinderService.ts # Deterministic Early Mistake Finder rules engine
+    │   ├── mistakeFinderService.ts # Deterministic Early Mistake Finder + priority rules
     │   ├── profileService.ts    # Age calculation, completeness % & PII regex guards
     │   ├── questionnaireService.ts # Profile/vault-aware dynamic questionnaire builder
     │   ├── rulesEngine.ts       # Service readiness estimation helpers
     │   └── ai/
-    │       └── aiService.ts     # Future AI Document Assistant stub (flag set to false)
+    │       └── aiService.ts     # Client wrapper for /api/ai/advisor & /api/ai/early-warning
     ├── components/
     │   ├── Layout.tsx           # Header navigation, account dropdown & mobile drawer
     │   ├── ApplicationStepper.tsx # 7-step application progress bar
@@ -251,6 +259,7 @@ sevapath/
 ```
 
 ### Project Documentation Index (`docs/`)
+- **AI Feature Reports:** [`AI_CITIZEN_ADVISOR_REPORT.md`](./docs/AI_CITIZEN_ADVISOR_REPORT.md) · [`AI_EARLY_WARNING_REPORT.md`](./docs/AI_EARLY_WARNING_REPORT.md)
 - **Audits & Reviews:** [`PROJECT_AUDIT.md`](./docs/PROJECT_AUDIT.md) · [`PROJECT_FUNCTIONALITY_AUDIT.md`](./docs/PROJECT_FUNCTIONALITY_AUDIT.md) · [`PAGE_NAVIGATION_AUDIT.md`](./docs/PAGE_NAVIGATION_AUDIT.md)
 - **Fix & UI Reports:** [`BUG_FIX_REPORT.md`](./docs/BUG_FIX_REPORT.md) · [`AUTHENTICATION_AND_NAVIGATION_FIX_REPORT.md`](./docs/AUTHENTICATION_AND_NAVIGATION_FIX_REPORT.md) · [`UI_UX_IMPROVEMENT_REPORT.md`](./docs/UI_UX_IMPROVEMENT_REPORT.md) · [`REPOSITORY_CLEANUP_REPORT.md`](./docs/REPOSITORY_CLEANUP_REPORT.md)
 - **Verification & Test Reports:** [`TEST_REPORT.md`](./docs/TEST_REPORT.md) · [`PROFILE_AND_MISTAKE_FINDER_TEST_REPORT.md`](./docs/PROFILE_AND_MISTAKE_FINDER_TEST_REPORT.md) · [`END_TO_END_TEST_REPORT.md`](./docs/END_TO_END_TEST_REPORT.md)
@@ -273,7 +282,7 @@ sevapath/
 - **Self-Reported Document Readiness:** SEVAPATH does not connect to DigiLocker, UIDAI, Income Tax, Sarathi, HimSeva, or Passport Seva APIs; document readiness and temporary memory-only previews reflect citizen self-confirmation rather than official verification.
 - **Partial State-Level Coverage:** State-specific Income and Caste workflows and district lists are mapped for Himachal Pradesh, Punjab, Haryana, and Delhi (NCT); the remaining 24 States and 8 UTs display *"Coverage Coming Soon – Requirements are being verified."*
 - **Dynamic Official Fees & Timelines:** Portal fees and facilitation charges are intentionally marked to be confirmed on the respective official portal rather than hardcoded as fixed guarantees.
-- **Disabled AI Extension:** `ENABLE_AI_DOCUMENT_ASSISTANT` is intentionally `false`; `#/ai-assistant` serves as a static Coming Soon informational screen.
+- **AI Advisory Key Requirement:** Server-side Gemini endpoints (`/api/ai/advisor` and `/api/ai/early-warning`) require `MY_GEMINI_API_KEY` configured in the server environment; client-side raw document OCR (`ENABLE_AI_DOCUMENT_ASSISTANT`) remains disabled by default to protect citizen privacy.
 
 ---
 

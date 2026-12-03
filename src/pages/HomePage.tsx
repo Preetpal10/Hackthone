@@ -11,6 +11,7 @@ import {
   MapPin,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Wallet,
 } from 'lucide-react';
 import { useSevaPath } from '../context/SevaPathContext';
@@ -126,6 +127,15 @@ export function HomePage() {
                 className="sp-btn-secondary px-6 py-3 text-[15px]"
               >
                 <span>See How It Works</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('ai-assistant')}
+                className="sp-btn-soft px-5 py-3 text-[15px]"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span>Ask AI Advisor</span>
               </button>
             </div>
 

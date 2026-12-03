@@ -320,9 +320,54 @@ export type MistakeBucket =
 
 export type MistakeActionTarget = 'profile' | 'documents' | 'questionnaire' | 'service';
 
+export type KnowledgeVerificationStatus =
+  | 'Verified'
+  | 'Pending Verification'
+  | 'Unavailable'
+  | 'Potentially Outdated';
+
+export type WarningPriorityLevel = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'CLEAR';
+
+export interface KnowledgeBaseDocumentRequirement {
+  name: string;
+  notes: string;
+}
+
+export interface KnowledgeBaseConditionalDocument {
+  condition: string;
+  document: string;
+  notes: string;
+}
+
+export interface KnowledgeBaseOfficialSource {
+  label: string;
+  url: string;
+}
+
+export interface KnowledgeBaseEntry {
+  id: string;
+  serviceId: ServiceId;
+  serviceName: string;
+  category: ServiceCategory;
+  state: string;
+  district: string;
+  issuingAuthority: string;
+  eligibilityRequirements: string[];
+  requiredDocuments: KnowledgeBaseDocumentRequirement[];
+  conditionalDocuments: KnowledgeBaseConditionalDocument[];
+  applicationProcedure: string[];
+  fees: string;
+  processingTime: string;
+  officialSources: KnowledgeBaseOfficialSource[];
+  lastVerifiedDate: string;
+  verificationStatus: KnowledgeVerificationStatus;
+  verificationNote: string;
+}
+
 export interface MistakeFinding {
   id: string;
   bucket: MistakeBucket;
+  priorityLevel?: WarningPriorityLevel;
   category: 'Profile Consistency' | 'Document Requirement' | 'Document Content' | 'Eligibility & State Rule';
   title: string;
   description: string;
@@ -344,6 +389,9 @@ export interface MistakeFinderReport {
   districtName: string;
   overallStatus: OverallReadinessStatus;
   readinessScore: number;
+  priorityCounts?: Record<WarningPriorityLevel, number>;
+  totalWarningsCount?: number;
+  knowledgeBaseEntry?: KnowledgeBaseEntry;
   criticalIssues: MistakeFinding[];
   possibleErrors: MistakeFinding[];
   missingDocuments: MistakeFinding[];
@@ -373,6 +421,99 @@ export interface AiAssistantStatus {
   headline: string;
   capabilities: { title: string; description: string }[];
   privacyRules: string[];
+}
+
+export interface AiCitizenAdvisorRequest {
+  question: string;
+  stateName: string;
+  districtName?: string;
+  preferredLanguage?: PreferredLanguage;
+  profileContext?: {
+    occupation?: string;
+    educationLevel?: string;
+    incomeSource?: string;
+    applyingFor?: ApplyingForType;
+    ageYears?: number | null;
+  };
+}
+
+export interface AiCitizenAdvisorResponse {
+  isRelevantToGovernmentServices: boolean;
+  recommendedServiceId: ServiceId | null;
+  understandingYourSituation: string;
+  recommendedService: string;
+  whyThisService: string;
+  eligibilityInformation: string[];
+  requiredDocuments: string[];
+  recommendedActionPlan: string[];
+  officialSources: KnowledgeBaseOfficialSource[];
+  nextStep: string;
+  verificationStatus: KnowledgeVerificationStatus;
+  lastVerifiedDate: string;
+  uncertaintyNote: string;
+  disclaimer: string;
+}
+
+export interface AiEarlyWarningItem {
+  title: string;
+  priority: WarningPriorityLevel;
+  category: string;
+  explanation: string;
+  recommendedCorrection: string;
+}
+
+export interface AiEarlyWarningRequest {
+  serviceId: ServiceId;
+  stateName: string;
+  districtName: string;
+  preferredLanguage?: PreferredLanguage;
+  answers: Record<string, string>;
+  conditionalAnswers: Record<string, string>;
+  profileSummary: {
+    completenessPct: number;
+    hasFullName: boolean;
+    ageYears: number | null;
+    hasPinCode: boolean;
+    stateMatchesApplication: boolean;
+    districtMatchesApplication: boolean;
+    addressType: AddressType;
+    samePermanentAndCurrentAddress: boolean;
+    hasFatherName: boolean;
+    occupation: string;
+    educationLevel: string;
+  };
+  readinessScore: number;
+  overallStatus: OverallReadinessStatus;
+  deterministicFindings: {
+    priority: WarningPriorityLevel;
+    category: string;
+    title: string;
+    description: string;
+    recommendation: string;
+  }[];
+  documentChecks: {
+    title: string;
+    mandatory: boolean;
+    status: string;
+    explanation: string;
+  }[];
+}
+
+export interface AiEarlyWarningResponse {
+  overallReadinessLevel: WarningPriorityLevel;
+  overallApplicationReadinessSummary: string;
+  totalWarnings: number;
+  criticalWarnings: number;
+  prioritizedWarnings: AiEarlyWarningItem[];
+  missingDocuments: string[];
+  potentialMismatches: string[];
+  incompleteInformation: string[];
+  recommendedCorrections: string[];
+  requirementChangesNote: string;
+  officialSources: KnowledgeBaseOfficialSource[];
+  lastRequirementVerificationDate: string;
+  verificationStatus: KnowledgeVerificationStatus;
+  disclaimer: string;
 }
 
 export interface CitizenAccountWorkspace {

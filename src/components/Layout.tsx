@@ -8,6 +8,7 @@ import {
   LogOut,
   Menu,
   ShieldAlert,
+  Sparkles,
   User,
   Users,
   X,
@@ -236,6 +237,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       )}
                     </button>
 
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleNav('ai-assistant')}
+                      className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-left font-label text-[13px] font-medium text-navy hover:bg-light-surface-container cursor-pointer"
+                    >
+                      <Sparkles className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                      <span>AI Citizen Advisor</span>
+                    </button>
+
                     <div className="my-1.5 border-t border-light-outline-variant pt-1.5">
                       <div className="px-3 py-1 flex items-center gap-1.5 font-label text-[11px] font-semibold uppercase tracking-wider text-grey">
                         <Users className="h-3.5 w-3.5" aria-hidden="true" />
@@ -375,6 +386,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   </span>
                 )}
               </button>
+              <button
+                type="button"
+                onClick={() => handleNav('ai-assistant')}
+                className="rounded-lg px-3 py-2 text-left font-label text-[14px] font-medium text-primary hover:bg-light-surface-container flex items-center gap-2"
+              >
+                <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>AI Citizen Advisor</span>
+              </button>
             </div>
 
             {isLoggedIn ? (
@@ -495,7 +514,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               onClick={() => handleNav('ai-assistant')}
               className="hover:text-navy transition-colors cursor-pointer"
             >
-              Document Assistant
+              AI Citizen Advisor
             </button>
             <button
               type="button"

@@ -1,4 +1,4 @@
-import { DistrictInfo, ResearchVerificationStatus, ServiceId } from '../types';
+import type { DistrictInfo, ResearchVerificationStatus, ServiceId } from '../types.ts';
 
 export const COVERAGE_COMING_SOON_MESSAGE = 'Coverage Coming Soon – Requirements are being verified.';
 

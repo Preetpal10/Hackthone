@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Route,
   ShieldAlert,
+  Sparkles,
   Trash2,
   UserCheck,
 } from 'lucide-react';
@@ -114,14 +115,25 @@ export function MyApplicationDashboardPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => startNewApplication()}
-            className="sp-btn-primary shrink-0"
-          >
-            <Plus className="h-[18px] w-[18px]" aria-hidden="true" />
-            <span>Start New Application</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate('ai-assistant')}
+              className="sp-btn-secondary px-4 py-2.5 text-[13px]"
+            >
+              <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span>AI Citizen Advisor</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => startNewApplication()}
+              className="sp-btn-primary shrink-0"
+            >
+              <Plus className="h-[18px] w-[18px]" aria-hidden="true" />
+              <span>Start New Application</span>
+            </button>
+          </div>
         </header>
 
         {/* Top 4 Summary Cards */}
@@ -404,11 +416,28 @@ export function MyApplicationDashboardPage() {
                   <ShieldAlert className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <p className="font-title text-[15px] font-semibold text-navy">Early Mistake Finder</p>
+                  <p className="font-title text-[15px] font-semibold text-navy">AI Early Warning Check</p>
                   <p className="font-body text-[13px] text-grey mt-0.5">
-                    Check profile &amp; document mismatches
+                    Check profile, document &amp; rule warnings
                   </p>
                 </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('ai-assistant')}
+                className="sp-card p-5 text-left hover:border-primary/40 transition-colors cursor-pointer flex items-start gap-3.5 sm:col-span-2 bg-light-surface-tint/45"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-light-primary-container text-primary">
+                  <Sparkles className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-title text-[15px] font-semibold text-navy">AI Citizen Advisor</p>
+                  <p className="font-body text-[13px] text-grey mt-0.5">
+                    Describe your situation to get grounded service recommendations, documents, and next steps
+                  </p>
+                </div>
+                <ArrowRight className="h-4 w-4 text-primary shrink-0 self-center" aria-hidden="true" />
               </button>
             </div>
           </section>

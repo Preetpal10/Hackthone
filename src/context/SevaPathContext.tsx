@@ -596,6 +596,9 @@ function parseHashState(): { page: RoutePage; invalidRoute: string | null } {
   if (!rawHash) {
     return { page: 'home', invalidRoute: null };
   }
+  if (rawHash === 'ai-advisor') {
+    return { page: 'ai-assistant', invalidRoute: null };
+  }
   if (VALID_PAGES.includes(rawHash as RoutePage)) {
     return { page: rawHash as RoutePage, invalidRoute: null };
   }
@@ -685,7 +688,8 @@ export function SevaPathProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const navigate = useCallback((target: RoutePage) => {
-    const rawTarget = String(target).trim();
+    const trimmed = String(target).trim();
+    const rawTarget = trimmed === 'ai-advisor' ? 'ai-assistant' : trimmed;
     if (!VALID_PAGES.includes(rawTarget as RoutePage)) {
       console.error(`[SevaPath Navigation Error] Invalid route target: "${rawTarget}"`);
       setInvalidRouteAttempt(rawTarget || '(empty)');

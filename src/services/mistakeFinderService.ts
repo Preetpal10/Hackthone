@@ -1,3 +1,4 @@
+import { getGroundedKnowledgeBaseEntry } from '../data/knowledgeBase';
 import { SERVICES } from '../data/sevapathData';
 import { COVERAGE_COMING_SOON_MESSAGE, isSupportedServiceState } from '../data/stateRulesData';
 import {
@@ -7,6 +8,7 @@ import {
   MistakeFinding,
   OverallReadinessStatus,
   ServiceId,
+  WarningPriorityLevel,
 } from '../types';
 import { isDocumentExpired } from './documentService';
 import { calculateAgeFromDob, comparePersonNames, evaluateProfileCompleteness } from './profileService';
@@ -90,9 +92,10 @@ export function runEarlyMistakeFinder(params: {
     possibleErrors.push({
       id: 'mf-state-jurisdiction-mismatch',
       bucket: 'possible_error',
+      priorityLevel: 'HIGH',
       category: 'Profile Consistency',
-      title: `Profile State (${profile.state}) Differs from Selected Application State (${stateName})`,
-      description: `Your Citizen Profile lists residence in ${profile.state}, while this application is configured for ${stateName}. State certificates generally require residence jurisdiction in the applying state.`,
+      title: `Potential mismatch detected: Profile State (${profile.state}) vs Application State (${stateName})`,
+      description: `Potential mismatch detected: Your Citizen Profile lists residence in ${profile.state}, while this application is configured for ${stateName}. State certificates generally require residence jurisdiction in the applying state.`,
       recommendation: 'Align your application state with your permanent/current residence jurisdiction or verify domicile rules.',
       actionTarget: 'profile',
       actionLabel: 'Review Location in Profile',
@@ -101,9 +104,10 @@ export function runEarlyMistakeFinder(params: {
     possibleErrors.push({
       id: 'mf-district-jurisdiction-mismatch',
       bucket: 'possible_error',
+      priorityLevel: 'HIGH',
       category: 'Profile Consistency',
-      title: `Profile District (${profile.district}) Differs from Selected District (${districtName})`,
-      description: 'Tehsil revenue verification (Patwari/SDM) and district RTO jurisdiction depend on the matching district.',
+      title: `Potential mismatch detected: Profile District (${profile.district}) vs Selected District (${districtName})`,
+      description: 'Potential mismatch detected: Tehsil revenue verification (Patwari/SDM) and district RTO jurisdiction depend on matching district details.',
       recommendation: 'Update your district in My Profile or select the matching district before filing.',
       actionTarget: 'profile',
       actionLabel: 'Align District',
@@ -118,10 +122,11 @@ export function runEarlyMistakeFinder(params: {
     possibleErrors.push({
       id: 'mf-perm-vs-curr-addr',
       bucket: 'possible_error',
+      priorityLevel: 'MEDIUM',
       category: 'Profile Consistency',
-      title: 'Current Address Differs from Permanent Address for Domicile-Sensitive Certificate',
+      title: 'Potential mismatch detected: Current Address Differs from Permanent Address',
       description:
-        'Income and Caste certificates are typically verified under permanent residence / Tehsil jurisdiction. Applying from a temporary current address without permanent proof can cause Patwari objection.',
+        'Potential mismatch detected: Income and Caste certificates are typically verified under permanent residence / Tehsil jurisdiction. Applying from a temporary current address without permanent proof can cause Patwari objection.',
       recommendation: 'Carry permanent residence/Parivar Register proof from your home Tehsil or confirm jurisdiction rules.',
       actionTarget: 'profile',
       actionLabel: 'Check Address Type',
@@ -157,15 +162,17 @@ export function runEarlyMistakeFinder(params: {
   // ==================================================
   // 2. SERVICE-SPECIFIC ELIGIBILITY & STATE RULES
   // ==================================================
-  if (isStateSvc && !isStateSupported) {
+  const knowledgeBaseEntry = getGroundedKnowledgeBaseEntry(serviceId, stateName, districtName);
+
+  if (knowledgeBaseEntry.verificationStatus !== 'Verified') {
     confirmationNeeded.push({
       id: 'mf-state-coming-soon',
       bucket: 'confirmation_needed',
+      priorityLevel: knowledgeBaseEntry.verificationStatus === 'Unavailable' ? 'HIGH' : 'MEDIUM',
       category: 'Eligibility & State Rule',
-      title: `${stateName}: ${COVERAGE_COMING_SOON_MESSAGE}`,
-      description:
-        'Detailed state revenue portal rules for this state are not yet verified in SevaPath. Supported researched states currently include Himachal Pradesh, Punjab, Haryana, and Delhi.',
-      recommendation: 'Verify exact local documents and fee schedule on your official state portal before applying.',
+      title: `Requirements ${knowledgeBaseEntry.verificationStatus} for ${stateName}`,
+      description: `${COVERAGE_COMING_SOON_MESSAGE} ${knowledgeBaseEntry.verificationNote}`,
+      recommendation: 'Verify exact local documents, official portal links, and fee schedules directly with your state department before applying.',
       actionTarget: 'service',
       actionLabel: 'Check State Rules',
     });
@@ -458,9 +465,10 @@ export function runEarlyMistakeFinder(params: {
         criticalIssues.push({
           id: `mf-content-name-mismatch-${doc.id}`,
           bucket: 'critical',
+          priorityLevel: 'CRITICAL',
           category: 'Document Content',
-          title: `Name Mismatch on ${doc.name}`,
-          description: `Citizen Profile says "${profile.fullName}", while ${doc.name} shows "${details.enteredName}". Government portals commonly reject applications with different names across proofs.`,
+          title: `Potential mismatch detected: Name on ${doc.name}`,
+          description: `Potential mismatch detected: Citizen Profile says "${profile.fullName}", while ${doc.name} shows "${details.enteredName}". Government portals commonly reject applications when names do not match across proofs.`,
           recommendation: 'Update your document details or correct spelling before submitting.',
           actionTarget: 'documents',
           actionLabel: 'Inspect Document Details',
@@ -470,9 +478,10 @@ export function runEarlyMistakeFinder(params: {
         possibleErrors.push({
           id: `mf-content-name-variation-${doc.id}`,
           bucket: 'possible_error',
+          priorityLevel: 'HIGH',
           category: 'Document Content',
-          title: `Possible Name Variation on ${doc.name} ("${details.enteredName}" vs "${profile.fullName}")`,
-          description: `Possible name variation found between your Citizen Profile ("${profile.fullName}") and ${doc.name} ("${details.enteredName}"). ${cmp.reason} Government verification officers may raise an objection or delay approval.`,
+          title: `Potential mismatch detected: Name variation on ${doc.name} ("${details.enteredName}" vs "${profile.fullName}")`,
+          description: `Potential mismatch detected between your Citizen Profile ("${profile.fullName}") and ${doc.name} ("${details.enteredName}"). ${cmp.reason} Government verification officers may raise an objection or delay approval.`,
           recommendation:
             'Confirm whether an alternate document with your full expanded name can be used or rectify the name variation before applying.',
           actionTarget: 'documents',
@@ -483,6 +492,7 @@ export function runEarlyMistakeFinder(params: {
         passedChecks.push({
           id: `mf-content-name-pass-${doc.id}`,
           bucket: 'passed',
+          priorityLevel: 'CLEAR',
           category: 'Document Content',
           title: `Exact Name Match on ${doc.name}`,
           description: `Name "${details.enteredName}" matches Citizen Profile "${profile.fullName}".`,
@@ -497,9 +507,10 @@ export function runEarlyMistakeFinder(params: {
         criticalIssues.push({
           id: `mf-content-dob-mismatch-${doc.id}`,
           bucket: 'critical',
+          priorityLevel: 'CRITICAL',
           category: 'Document Content',
-          title: `Date of Birth Mismatch on ${doc.name}`,
-          description: `Citizen Profile DOB (${profile.dateOfBirth}) does not match ${doc.name} DOB (${details.enteredDob}).`,
+          title: `Potential mismatch detected: Date of Birth on ${doc.name}`,
+          description: `Potential mismatch detected: Citizen Profile DOB (${profile.dateOfBirth}) differs from ${doc.name} DOB (${details.enteredDob}).`,
           recommendation: 'Resolve DOB discrepancy on the document or verify your Citizen Profile DOB.',
           actionTarget: 'profile',
           actionLabel: 'Verify DOB',
@@ -508,6 +519,7 @@ export function runEarlyMistakeFinder(params: {
         passedChecks.push({
           id: `mf-content-dob-pass-${doc.id}`,
           bucket: 'passed',
+          priorityLevel: 'CLEAR',
           category: 'Document Content',
           title: `Exact DOB Match on ${doc.name}`,
           description: `Date of birth (${details.enteredDob}) matches Profile.`,
@@ -521,9 +533,10 @@ export function runEarlyMistakeFinder(params: {
       possibleErrors.push({
         id: `mf-content-state-mismatch-${doc.id}`,
         bucket: 'possible_error',
+        priorityLevel: 'HIGH',
         category: 'Document Content',
-        title: `State Mismatch on ${doc.name} (${details.enteredState} vs ${profile.state})`,
-        description: `${doc.name} lists state "${details.enteredState}" while your Citizen Profile lists "${profile.state}".`,
+        title: `Potential mismatch detected: State on ${doc.name} (${details.enteredState} vs ${profile.state})`,
+        description: `Potential mismatch detected: ${doc.name} lists state "${details.enteredState}" while your Citizen Profile lists "${profile.state}".`,
         recommendation: 'Attach address proof matching your applying state or verify domicile rule.',
         actionTarget: 'documents',
         actionLabel: 'Check Document Address',
@@ -538,9 +551,10 @@ export function runEarlyMistakeFinder(params: {
       possibleErrors.push({
         id: `mf-content-district-mismatch-${doc.id}`,
         bucket: 'possible_error',
+        priorityLevel: 'MEDIUM',
         category: 'Document Content',
-        title: `District Mismatch on ${doc.name} (${details.enteredDistrict} vs ${profile.district})`,
-        description: `${doc.name} shows district "${details.enteredDistrict}" instead of "${profile.district}".`,
+        title: `Potential mismatch detected: District on ${doc.name} (${details.enteredDistrict} vs ${profile.district})`,
+        description: `Potential mismatch detected: ${doc.name} shows district "${details.enteredDistrict}" instead of "${profile.district}".`,
         recommendation: 'Confirm whether local Tehsil/RTO accepts an out-of-district address proof.',
         actionTarget: 'documents',
         actionLabel: 'Update Document Vault',
@@ -551,9 +565,10 @@ export function runEarlyMistakeFinder(params: {
       possibleErrors.push({
         id: `mf-content-pin-mismatch-${doc.id}`,
         bucket: 'possible_error',
+        priorityLevel: 'MEDIUM',
         category: 'Document Content',
-        title: `PIN Code Difference on ${doc.name} (${details.enteredPin} vs ${profile.pinCode})`,
-        description: `Entered PIN code on ${doc.name} differs from your Citizen Profile PIN (${profile.pinCode}).`,
+        title: `Potential mismatch detected: PIN code on ${doc.name} (${details.enteredPin} vs ${profile.pinCode})`,
+        description: `Potential mismatch detected: Entered PIN code on ${doc.name} differs from your Citizen Profile PIN (${profile.pinCode}).`,
         recommendation: 'Ensure current postal address & PIN code match your portal form.',
         actionTarget: 'profile',
         actionLabel: 'Check PIN in Profile',
@@ -562,25 +577,52 @@ export function runEarlyMistakeFinder(params: {
   });
 
   // ==================================================
-  // 5. SCORE, STATUS & RECOMMENDED ACTIONS
+  // 5. PRIORITY ASSIGNMENT, SCORE & RECOMMENDED ACTIONS
   // ==================================================
+  const assignPriority = (finding: MistakeFinding, fallback: WarningPriorityLevel): MistakeFinding => ({
+    ...finding,
+    priorityLevel: finding.priorityLevel ?? fallback,
+  });
+
+  const prioritizedCritical = criticalIssues.map((f) => assignPriority(f, 'CRITICAL'));
+  const prioritizedMissing = missingDocuments.map((f) => assignPriority(f, 'HIGH'));
+  const prioritizedErrors = possibleErrors.map((f) => assignPriority(f, 'MEDIUM'));
+  const prioritizedConfirm = confirmationNeeded.map((f) => assignPriority(f, 'MEDIUM'));
+  const prioritizedPassed = passedChecks.map((f) => assignPriority(f, 'CLEAR'));
+
+  const priorityCounts: Record<WarningPriorityLevel, number> = {
+    CRITICAL: 0,
+    HIGH: 0,
+    MEDIUM: 0,
+    LOW: 0,
+    CLEAR: prioritizedPassed.length,
+  };
+
+  [...prioritizedCritical, ...prioritizedMissing, ...prioritizedErrors, ...prioritizedConfirm].forEach((f) => {
+    const p = f.priorityLevel || 'MEDIUM';
+    priorityCounts[p] = (priorityCounts[p] || 0) + 1;
+  });
+
+  const totalWarningsCount =
+    priorityCounts.CRITICAL + priorityCounts.HIGH + priorityCounts.MEDIUM + priorityCounts.LOW;
+
   const penalty =
-    criticalIssues.length * 25 +
-    missingDocuments.length * 14 +
-    possibleErrors.length * 10 +
-    confirmationNeeded.length * 5;
+    prioritizedCritical.length * 25 +
+    prioritizedMissing.length * 14 +
+    prioritizedErrors.length * 10 +
+    prioritizedConfirm.length * 5;
   const baseScore = Math.round(completeness.percentage * 0.35 + 65);
   const readinessScore = Math.max(10, Math.min(100, baseScore - penalty));
 
   let overallStatus: OverallReadinessStatus = 'Ready to Prepare';
-  if (criticalIssues.length > 0 || missingDocuments.length >= 2) {
+  if (prioritizedCritical.length > 0 || prioritizedMissing.length >= 2) {
     overallStatus = 'Action Required (Critical Issues)';
-  } else if (missingDocuments.length > 0 || possibleErrors.length > 0 || confirmationNeeded.length > 0) {
+  } else if (prioritizedMissing.length > 0 || prioritizedErrors.length > 0 || prioritizedConfirm.length > 0) {
     overallStatus = 'Needs Attention';
   }
 
   const actionMap = new Map<string, MistakeFinderReport['recommendedActions'][number]>();
-  [...criticalIssues, ...missingDocuments, ...possibleErrors, ...confirmationNeeded].forEach((f) => {
+  [...prioritizedCritical, ...prioritizedMissing, ...prioritizedErrors, ...prioritizedConfirm].forEach((f) => {
     if (f.actionTarget && !actionMap.has(f.actionTarget)) {
       actionMap.set(f.actionTarget, {
         id: `act-${f.actionTarget}`,
@@ -605,11 +647,14 @@ export function runEarlyMistakeFinder(params: {
     districtName,
     overallStatus,
     readinessScore,
-    criticalIssues,
-    possibleErrors,
-    missingDocuments,
-    confirmationNeeded,
-    passedChecks,
+    priorityCounts,
+    totalWarningsCount,
+    knowledgeBaseEntry,
+    criticalIssues: prioritizedCritical,
+    possibleErrors: prioritizedErrors,
+    missingDocuments: prioritizedMissing,
+    confirmationNeeded: prioritizedConfirm,
+    passedChecks: prioritizedPassed,
     documentChecks: docChecks,
     recommendedActions: Array.from(actionMap.values()),
   };
